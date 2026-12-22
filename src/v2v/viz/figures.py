@@ -41,7 +41,15 @@ class Analysis:
         df = pd.read_parquet(self.dir / f"{exp}.parquet")
         return df if block is None else df[df.block == block]
 
-    def save(self, fig, name: str) -> None:
+    def save(self, fig, name: str, columns: int = 3) -> None:
+        if not any(a.get_legend() for a in fig.axes):              # one legend below the panels, clear of the data
+            found = {}
+            for a in fig.axes:
+                for h, n in zip(*a.get_legend_handles_labels()):
+                    found.setdefault(n, h)
+            if found:
+                fig.legend(found.values(), found.keys(), loc="upper center", bbox_to_anchor=(0.5, -0.06),
+                           ncol=min(columns, len(found)), handlelength=2.6)
         fig.savefig(self.out / f"{name}.pdf", bbox_inches="tight")
         fig.savefig(self.out / f"{name}.png", bbox_inches="tight")
         plt.close(fig)
@@ -235,7 +243,7 @@ class Analysis:
                 for f, m in zip(x, p):
                     self.note(f"e2-density-{arm}-{f:g}", m, "{:.2f}")
         ax[3].set(title="Traffic grid", xlabel="Flow (veh/h per road)", ylabel="Crashes per 100 veh-km"); ax[3].set_ylim(0, None)
-        ax[0].legend(loc="upper right")
+       
         self.save(fig, "E2-headway-density")
 
     # -- E3 -----------------------------------------------------------------------
@@ -247,7 +255,7 @@ class Analysis:
         self.curve(a, v[comp], "radio.delay", ARM["v2v"], "V2V, delay compensated", record="e3-comp")
         self.curve(a, v[~comp], "radio.delay", "#0e3d7e", "V2V, not compensated", ls=":", marker="s", record="e3-raw")
         self.reference(a, d[d.variant == "local"], record="e3-local")
-        a.set(xlabel="Packet delay (s)", title="Blind intersection"); self.percent(a); a.legend(loc="lower right")
+        a.set(xlabel="Packet delay (s)", title="Blind intersection"); self.percent(a)
         d = self.data("E3", "braking")
         self.curve(ax[1], d[d.variant == "v2v"], "radio.delay", ARM["v2v"], "V2V, delay compensated", record="e3-braking")
         self.reference(ax[1], d[d.variant == "local"], record="e3-braking-local")
@@ -267,11 +275,11 @@ class Analysis:
             name = "Independent losses" if b == 1 else f"Bursts of {b / 10:g} s on average"
             self.curve(ax[0], g, "loss", colour, name, marker=m, record=f"e4-b{b:g}")
         self.reference(ax[0], d[d.variant == "local"], record="e4-local")
-        ax[0].set(xlabel="Average packet loss (%)", title="Blind intersection"); self.percent(ax[0]); ax[0].legend(loc="upper left")
+        ax[0].set(xlabel="Average packet loss (%)", title="Blind intersection"); self.percent(ax[0])
         d = self.data("E4", "braking").assign(loss=lambda q: 100 * q["radio.loss"])
-        self.curve(ax[1], d[d.variant == "v2v"], "loss", ARM["v2v"], "V2V", record="e4-braking")
+        self.curve(ax[1], d[d.variant == "v2v"], "loss", STEPS[0], "Independent losses", record="e4-braking")
         self.reference(ax[1], d[d.variant == "local"], record="e4-braking-local")
-        ax[1].set(xlabel="Average packet loss (%)", title="Sudden braking"); self.percent(ax[1]); ax[1].legend(loc="lower right")
+        ax[1].set(xlabel="Average packet loss (%)", title="Sudden braking"); self.percent(ax[1])
         self.save(fig, "E4")
 
     # -- E5 -----------------------------------------------------------------------
@@ -290,7 +298,7 @@ class Analysis:
             ax[0].plot(7 + off, 100 * p, m, color=colour, ms=6.5, mec="white", clip_on=False)
         self.reference(ax[0], d[d.variant == "local"], record="e5-local")
         ax[0].set(xticks=range(8), xticklabels=names, xlabel="Broadcast rate (Hz), and ETSI adaptive rule", title="Blind intersection")
-        self.percent(ax[0]); ax[0].legend(loc="upper right")
+        self.percent(ax[0])
         d = self.data("E5", "braking"); names = ["1", "2", "5", "10", "ETSI", "1 + alert"]
         for i, k in enumerate(names):
             g = d[(d.variant == "v2v") & (d.rate == k)]
@@ -311,7 +319,7 @@ class Analysis:
         x = v.groupby("bin").mean_age.mean().to_dict()
         c = self.curve(ax[0], v, "bin", ARM["v2v"], "V2V (tenths of runs)", positions=x)
         loc = self.reference(ax[0], d[d.variant == "local"], record="e6-local")
-        ax[0].set(xlabel="Mean age of information (s)", title="Risk against information age"); self.percent(ax[0]); ax[0].legend(loc="lower right")
+        ax[0].set(xlabel="Mean age of information (s)", title="Risk against information age"); self.percent(ax[0])
         xs, ps = np.array(sorted(c)), np.array([c[k] for k in sorted(c)])
         cross = next((xs[i - 1] + (loc - ps[i - 1]) / (ps[i] - ps[i - 1]) * (xs[i] - xs[i - 1]) for i in range(1, len(xs)) if ps[i] >= loc > ps[i - 1]), math.nan)
         self.note("e6-breakeven", cross, "{:.1f}")
@@ -322,7 +330,7 @@ class Analysis:
         rate_part = 1 / (2 * v["beacon.rate_hz"])
         parts = pd.DataFrame({"Delay": v["radio.delay"], "Loss": gap - 1 / v["beacon.rate_hz"], "Low rate": rate_part})
         v["cause"] = parts.idxmax(axis=1)
-        for cause, colour, m in (("Delay", "#257de0", "o"), ("Loss", "#f47230", "s"), ("Low rate", "#00b894", "D")):
+        for cause, colour, m in (("Delay", "#6a4ce2", "o"), ("Loss", "#ee7fac", "s"), ("Low rate", "#008a17", "D")):
             g = v[v.cause == cause].copy()
             if len(g) < 40:
                 continue
@@ -330,7 +338,7 @@ class Analysis:
             g["b"] = np.clip(np.digitize(g.mean_age, q[1:-1]), 0, 4)
             self.curve(ax[1], g, "b", colour, f"{cause} dominates", positions=g.groupby("b").mean_age.mean().to_dict(), marker=m)
             self.note(f"e6-n-{cause.split()[0].lower()}", len(g))
-        ax[1].set(xlabel="Mean age of information (s)", title="By main cause of the age"); self.percent(ax[1], ""); ax[1].legend(loc="upper left")
+        ax[1].set(xlabel="Mean age of information (s)", title="By main cause of the age"); self.percent(ax[1], "")
         self.save(fig, "E6")
         self.note("e6-n", len(v))
         import statsmodels.api as sm
@@ -367,7 +375,7 @@ class Analysis:
                 ax[0].annotate(f"{ths[i]} m/s²", (need[i], crash[i]), textcoords="offset points", xytext=(5, 6), fontsize=7.5, color=MUTED)
             ax[1].plot([float(t) for t in ths], false, "o-", color=ARM[arm], ms=5.5, mec="white", label=ARM_NAME[arm], clip_on=False)
         ax[0].set(xlabel="Safe passes with unnecessary braking (%)", title="Safety against comfort"); self.percent(ax[0]); ax[0].set_xlim(-1, None)
-        ax[0].legend(loc="center right")
+       
         ax[1].set(xlabel="Braking threshold (m/s²)", ylabel="Warnings that were false (%)", title="False warnings"); ax[1].set_ylim(0, None)
         self.note("e7-safe-n", int(d[d.safe.astype(bool)].groupby(["variant", "threshold"]).size().min()))
         self.save(fig, "E7")
@@ -380,7 +388,7 @@ class Analysis:
         x = np.linspace(0, 100, 50)
         top, bottom = c[0.0], c[100.0]
         ax[0].plot(x, top - (top - bottom) * (x / 100) ** 2, color=MUTED, lw=1.5, ls=(0, (5, 3)), label="If both cars must have V2V")
-        ax[0].set(xlabel="Cars with V2V (%)", title="Blind intersection"); self.percent(ax[0]); ax[0].legend(loc="lower left")
+        ax[0].set(xlabel="Cars with V2V (%)", title="Blind intersection"); self.percent(ax[0])
         t = self.data("E8", "traffic")
         q = [(100 * a, *ratio_bootstrap(g.crashes, g.vehicle_km / 100)) for a, g in t.groupby("adoption")]
         if q:
@@ -403,7 +411,7 @@ class Analysis:
             self.curve(a, v[v.claim == "overconfident"], "gnss.bias_std", "#0e3d7e", "V2V, claims 0.5 m", metric, ls=":", marker="s", record=f"e9-{key}-over")
             self.curve(a, sub[sub.variant == "local"], "gnss.bias_std", ARM["local"], "Local sensing only", metric, marker="D", record=f"e9-{key}-local")
             a.set(xlabel="Position error (m, 1σ per axis)", title=title); self.percent(a, label)
-        ax[1].legend(loc="upper left", fontsize=7.5)
+       
         b = self.data("E9", "braking")
         for arm in ("local", "v2v"):
             self.curve(ax[2], b[b.variant == arm], "gnss.bias_std", ARM[arm], ARM_NAME[arm], record=f"e9-braking-{arm}")
@@ -428,14 +436,14 @@ class Analysis:
                 x = i + (k - 1.5) * (w + 0.02)
                 ax[0].bar(x, p, w, color=colour, label=name if i == 0 else None); ax[0].plot([x, x], [lo, hi], color=INK, lw=1)
         ax[0].set(xticks=range(len(sets)), xticklabels=[f"{s:g}" for s in sets], xlabel="Building setback (m)", title="Radio around the corner")
-        ax[0].grid(axis="x", visible=False); self.percent(ax[0]); ax[0].legend(loc="upper right", fontsize=7.5)
+        ax[0].grid(axis="x", visible=False); self.percent(ax[0])
         c = self.real(self.data("E10", "congestion"))
         for (r, g), colour, m in zip(c.groupby("beacon.rate_hz"), STEPS, "osD"):
             self.curve(ax[1], g, "radio.background_vehicles", colour, f"{r:g} Hz", marker=m, record=f"e10-load-{r:g}")
             for n, q in g.groupby("radio.background_vehicles"):
                 self.note(f"e10-load-{r:g}-{n}-pdr", 100 * q.delivery.mean(), "{:.0f}")
         self.reference(ax[1], d[(d.variant == "local") & (d["scenario.setback"] == 1)])
-        ax[1].set(xlabel="Other transmitters sharing the channel", title="Channel congestion"); self.percent(ax[1], ""); ax[1].legend(loc="center right", fontsize=7.5)
+        ax[1].set(xlabel="Other transmitters sharing the channel", title="Channel congestion"); self.percent(ax[1], "")
         t = self.data("E10", "traffic")
         if len(t):
             p, lo, hi = ratio_bootstrap(t.crashes, t.vehicle_km / 100)
@@ -454,7 +462,7 @@ class Analysis:
                     self.curve(a, g, x, ARM[arm], f"{ARM_NAME[arm]}, {'car brakes' if mode == 'auto' else 'driver warned'}", ls=ls, marker=m,
                                record=f"e11-{block}-{arm}-{mode}")
             a.set(xlabel=xl, title=title); self.percent(a)
-        ax[1].legend(loc="upper right", fontsize=7.5)
+       
         self.save(fig, "E11")
 
     # -- output --------------------------------------------------------------------

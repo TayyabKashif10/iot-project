@@ -3,9 +3,9 @@ hypothesis: >
   Roughly with the probability that both cars in an encounter are equipped, so low adoption gives little benefit.
 blocks:
   - name: intersection
-    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0}
+    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0, scenario.offset_range: 0.8}
     factors: {adoption: [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0]}
-    seeds: {smoke: 2, quick: 100, full: 600}
+    seeds: {smoke: 2, quick: 100, full: 400}
     variants: [{label: v2v, arm: v2v}]
   - name: traffic
     base: {scenario.name: traffic, scenario.duration: 60.0}

@@ -4,9 +4,9 @@ hypothesis: >
   at blind junctions, while V2V warnings come early enough to keep most of their value.
 blocks:
   - name: intersection
-    base: {scenario.name: intersection, scenario.setback: 3.0}
+    base: {scenario.name: intersection, scenario.setback: 3.0, scenario.offset_range: 0.8}
     factors: {scenario.speed: [11, 14, 17, 20], policy.response: [auto, warn]}
-    seeds: {smoke: 1, quick: 60, full: 300}
+    seeds: {smoke: 1, quick: 60, full: 200}
     variants: [{label: local, arm: local}, {label: v2v, arm: v2v}]
   - name: braking
     base: {scenario.name: braking, scenario.speed: 25.0, scenario.mild_fraction: 0.0}

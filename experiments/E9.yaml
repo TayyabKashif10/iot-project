@@ -10,7 +10,7 @@ blocks:
       claim:
         - {label: honest, set: {gnss.claimed_std: null}}
         - {label: overconfident, set: {gnss.claimed_std: 0.5}}
-    seeds: {smoke: 1, quick: 60, full: 300}
+    seeds: {smoke: 1, quick: 60, full: 400}
     variants: [{label: v2v, arm: v2v}, {label: local, arm: local, ignores: [claim]}]
   - name: braking
     base: {scenario.name: braking, scenario.speed: 25.0, scenario.headway: 0.6, scenario.mild_fraction: 0.5}

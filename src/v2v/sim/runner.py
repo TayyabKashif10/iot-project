@@ -223,7 +223,7 @@ class Runner:
             return
         d = out.decision
         if d is not None and attentive:
-            if d.state >= State.WARN and c.state < State.WARN:
+            if d.state >= State.WARN and c.state < State.WARN and d.threat is not None:
                 th = d.threat
                 self.result.warnings.append(Warning_(t, c.index, th.ttc, th.track.source, th.track.age,
                                                      self._would_not_warn(c, boxes, speeds)))

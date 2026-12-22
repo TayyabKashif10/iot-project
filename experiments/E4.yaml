@@ -4,11 +4,11 @@ hypothesis: >
   Bursts of one to two seconds hurt at much lower average loss because they can cover the whole approach.
 blocks:
   - name: intersection
-    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0}
+    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0, scenario.offset_range: 0.8}
     factors:
       radio.loss: [0.0, 0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 0.98, 1.0]
       radio.burst_length: [1, 10, 20, 50]
-    seeds: {smoke: 1, quick: 60, full: 300}
+    seeds: {smoke: 1, quick: 60, full: 200}
     variants:
       - {label: v2v, arm: v2v}
       - {label: local, arm: local, ignores: [radio.loss, radio.burst_length]}

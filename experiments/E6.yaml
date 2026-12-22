@@ -9,7 +9,7 @@ blocks:
       radio.delay: [linear, 0.0, 2.5]
       radio.loss: [linear, 0.0, 0.95]
       beacon.rate_hz: [log, 0.5, 20.0]
-    seeds: {smoke: 20, quick: 500, full: 3000}
+    seeds: {smoke: 20, quick: 500, full: 2000}
     variants:
       - {label: v2v, arm: v2v}
       - {label: local, arm: local, sampled: false}

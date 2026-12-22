@@ -4,9 +4,9 @@ hypothesis: >
   With wide setbacks or low speed both arms are safe. In platoons it helps only below about half a second of headway.
 blocks:
   - name: visibility
-    base: {scenario.name: intersection}
+    base: {scenario.name: intersection, scenario.offset_range: 0.8}
     factors: {scenario.speed: [8, 11, 14, 17, 20], scenario.setback: [1, 3, 6, 10, 20]}
-    seeds: {smoke: 1, quick: 30, full: 200}
+    seeds: {smoke: 1, quick: 30, full: 120}
     variants: [{label: local, arm: local}, {label: v2v, arm: v2v}]
   - name: headway
     base: {scenario.name: braking, scenario.mild_fraction: 0.0}

@@ -86,3 +86,9 @@ def test_whole_platoon_exists_at_the_requested_gaps(headway):
     xs = sorted(c["x"] for c in frame)
     for gap in np.diff(xs) - 4.8:
         assert max(3.0, 0.69 * headway * r.meta["va"]) - 0.05 <= gap <= max(3.0, 1.31 * headway * r.meta["va"]) + 0.05
+
+
+def test_traffic_with_distracted_drivers_runs_to_the_end():
+    """Drivers switch between distracted and attentive while their computer still holds a warning."""
+    r = simulate(cfg("traffic", seed=5001, scenario__duration=40.0, scenario__violation_prob=0.4, scenario__hazard_rate=4.0))
+    assert r.duration == pytest.approx(40.0) and r.vehicle_km > 3

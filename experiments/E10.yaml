@@ -4,21 +4,21 @@ hypothesis: >
   loaded channel erodes the benefit, more so at higher broadcast rates.
 blocks:
   - name: corner
-    base: {scenario.name: intersection, scenario.speed: 17.0}
+    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.offset_range: 0.8}
     factors:
       scenario.setback: [1.0, 3.0, 10.0]
       channel:
         - {label: simple, set: {radio.model: simple}}
         - {label: physical, set: {radio.model: physical}}
         - {label: "physical, 0 dBm", set: {radio.model: physical, radio.tx_power_dbm: 0.0}}
-    seeds: {smoke: 1, quick: 60, full: 300}
+    seeds: {smoke: 1, quick: 60, full: 200}
     variants: [{label: v2v, arm: v2v}, {label: local, arm: local, ignores: [channel]}]
   - name: congestion
-    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0, radio.model: physical}
+    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0, scenario.offset_range: 0.8, radio.model: physical}
     factors:
       radio.background_vehicles: [0, 100, 200, 400, 800]
       beacon.rate_hz: [2.0, 10.0, 20.0]
-    seeds: {smoke: 1, quick: 60, full: 300}
+    seeds: {smoke: 1, quick: 60, full: 200}
     variants: [{label: v2v, arm: v2v}]
   - name: traffic
     base: {scenario.name: traffic, scenario.duration: 60.0, radio.model: physical}
