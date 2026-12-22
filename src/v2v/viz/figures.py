@@ -376,8 +376,6 @@ class Analysis:
                 self.note(f"e7-{arm}-false-{th}", false[-1], "{:.1f}")
             ths = sorted(g.threshold.unique(), key=float)
             ax[0].plot(need, crash, "o-", color=ARM[arm], ms=5.5, mec="white", label=ARM_NAME[arm], clip_on=False, zorder=3)
-            for i in (0, len(ths) - 1):
-                ax[0].annotate(f"{ths[i]} m/s²", (need[i], crash[i]), textcoords="offset points", xytext=(5, 6), fontsize=7.5, color=MUTED)
             ax[1].plot([float(t) for t in ths], false, "o-", color=ARM[arm], ms=5.5, mec="white", label=ARM_NAME[arm], clip_on=False)
         ax[0].set(xlabel="Safe passes with unnecessary braking (%)", title="Safety against comfort"); self.percent(ax[0]); ax[0].set_xlim(-1, None)
        
@@ -419,7 +417,8 @@ class Analysis:
        
         b = self.data("E9", "braking")
         for arm in ("local", "v2v"):
-            self.curve(ax[2], b[b.variant == arm], "gnss.bias_std", ARM[arm], ARM_NAME[arm], record=f"e9-braking-{arm}")
+            self.curve(ax[2], b[b.variant == arm], "gnss.bias_std", ARM[arm], "V2V, honest accuracy" if arm == "v2v" else ARM_NAME[arm],
+                       marker="o" if arm == "v2v" else "D", record=f"e9-braking-{arm}")
         ax[2].set(xlabel="Position error (m, 1σ per axis)", title="Sudden braking"); self.percent(ax[2], "Runs with a crash (%)")
         self.save(fig, "E9")
 
