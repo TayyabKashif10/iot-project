@@ -1,0 +1,15 @@
+question: How much of the benefit remains if the car only warns a human driver?
+hypothesis: >
+  Human reaction time consumes most of the margin local sensing provides, so warning-only local systems barely help
+  at blind junctions, while V2V warnings come early enough to keep most of their value.
+blocks:
+  - name: intersection
+    base: {scenario.name: intersection, scenario.setback: 3.0}
+    factors: {scenario.speed: [11, 14, 17, 20], policy.response: [auto, warn]}
+    seeds: {smoke: 1, quick: 60, full: 300}
+    variants: [{label: local, arm: local}, {label: v2v, arm: v2v}]
+  - name: braking
+    base: {scenario.name: braking, scenario.speed: 25.0, scenario.mild_fraction: 0.0}
+    factors: {scenario.headway: [0.6, 1.0, 1.5, 2.0], policy.response: [auto, warn]}
+    seeds: {smoke: 1, quick: 10, full: 60}
+    variants: [{label: local, arm: local}, {label: v2v, arm: v2v}]

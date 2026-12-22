@@ -84,6 +84,8 @@ class Result:
 class Runner:
     def __init__(self, cfg: Config, gui: bool = False, use_traci: bool = False, trace: bool = False,
                  observer=None, delay_ms: int = 50):
+        if cfg.scenario.name == "traffic" and cfg.dt < 0.1:
+            cfg = cfg.with_({"dt": 0.1})       # large scenario; E0 checks that this does not change results
         self.cfg, self.observer = cfg, observer
         self.scene = build_scene(cfg)
         sc, seed = self.scene, cfg.seed
@@ -107,7 +109,8 @@ class Runner:
         if sp.follow_headway is not None:
             policy = policy.model_copy(update={"idm_headway": sp.follow_headway})
         reaction = policy.reaction_median * math.exp(policy.reaction_log_sd * rng.normal(cfg.seed, "reaction", i))
-        setup = AgentSetup(i, sp.edges, sp.front_s, sp.cruise, sp.max_decel, math.hypot(gnss.bias_std, gnss.white_std),
+        setup = AgentSetup(i, sp.edges, sp.front_s, sp.cruise, sp.max_decel,
+                           math.hypot(gnss.bias_std, gnss.white_std) if gnss.claimed_std is None else gnss.claimed_std,
                            rng.uniform(cfg.seed, "phase", i), reaction, radio, sp.compliant and cfg.arm != "none")
         agent = Agent(setup, self.scene.map, cfg.vehicle, cfg.sensor, cfg.beacon, policy)
         act = Actuator(cfg.dt, cfg.vehicle.max_accel, sp.max_decel, cfg.vehicle.brake_dead_time, cfg.vehicle.brake_tau)

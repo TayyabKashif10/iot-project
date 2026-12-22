@@ -63,7 +63,7 @@ def start_before(route: Route, target_s: float, lead: float, cruise: float, cfg:
 def build(cfg: Config) -> Scene:
     sc, g = cfg.scenario, rng.generator(cfg.seed, "intersection")
     spec, roadmap = _road(sc.setback, sc.buildings)
-    u = g.random(8)                                   # fixed draw order: settings never shift the noise
+    u = [float(q) for q in g.random(8)]                                   # fixed draw order: settings never shift the noise
     j = sc.speed_jitter
     va, vb = sc.speed * (1 - j + 2 * j * u[0]), sc.speed * (1 - j + 2 * j * u[1])
     offset = sc.offset_range * (2 * u[2] - 1)

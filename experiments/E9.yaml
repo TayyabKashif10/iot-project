@@ -1,0 +1,19 @@
+question: At what position error does shared data stop helping, or do harm?
+hypothesis: >
+  Errors up to a couple of metres are absorbed by the safety margins. Larger errors first raise unnecessary braking,
+  then crashes; a car that overstates its accuracy is worse than one that reports it honestly.
+blocks:
+  - name: intersection
+    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0}
+    factors:
+      gnss.bias_std: [0.0, 0.5, 1.0, 2.0, 3.0, 5.0, 8.0, 12.0]
+      claim:
+        - {label: honest, set: {gnss.claimed_std: null}}
+        - {label: overconfident, set: {gnss.claimed_std: 0.5}}
+    seeds: {smoke: 1, quick: 60, full: 300}
+    variants: [{label: v2v, arm: v2v}, {label: local, arm: local, ignores: [claim]}]
+  - name: braking
+    base: {scenario.name: braking, scenario.speed: 25.0, scenario.headway: 0.6, scenario.mild_fraction: 0.5}
+    factors: {gnss.bias_std: [0.0, 1.0, 3.0, 8.0]}
+    seeds: {smoke: 1, quick: 15, full: 100}
+    variants: [{label: v2v, arm: v2v}, {label: local, arm: local}]

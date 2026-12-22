@@ -51,4 +51,4 @@ def build(cfg: Config) -> Scene:
                             cfg.vehicle.max_decel + cfg.scenario.decel_spread * (2 * u[i, 1] - 1),
                             follow_headway=follow))
     return Scene(spec, roadmap, spawns, duration=BRAKE_AT + (12.0 if mild else 25.0), hazard_t=BRAKE_AT,
-                 settle_t=BRAKE_AT + 2.0, meta={"mild": mild, "va": v})
+                 settle_t=BRAKE_AT + 2.0, meta={"mild": mild, "va": float(v)})

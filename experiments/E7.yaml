@@ -1,0 +1,18 @@
+question: What does V2V cost in false warnings and unnecessary braking?
+hypothesis: >
+  At any given crash rate V2V needs fewer unnecessary interventions than local sensing, because shared intent
+  and acceleration remove ambiguity. No threshold lets local sensing reach V2V's crash rate.
+blocks:
+  - name: threshold
+    base: {scenario.name: intersection, scenario.speed: 14.0, scenario.setback: 3.0}
+    factors:
+      threshold: &t
+        - {label: "1", set: {policy.brake_decel: 1.0, policy.priority_brake_decel: 1.0, policy.warn_decel: 0.5}}
+        - {label: "2", set: {policy.brake_decel: 2.0, policy.priority_brake_decel: 2.0, policy.warn_decel: 1.0}}
+        - {label: "3", set: {policy.brake_decel: 3.0, policy.priority_brake_decel: 3.0, policy.warn_decel: 2.0}}
+        - {label: "4", set: {policy.brake_decel: 4.0, policy.priority_brake_decel: 4.0, policy.warn_decel: 3.0}}
+        - {label: "5", set: {policy.brake_decel: 5.0, policy.priority_brake_decel: 5.0, policy.warn_decel: 4.0}}
+        - {label: "6", set: {policy.brake_decel: 6.0, policy.priority_brake_decel: 6.0, policy.warn_decel: 5.0}}
+        - {label: "7", set: {policy.brake_decel: 7.0, policy.priority_brake_decel: 7.0, policy.warn_decel: 6.0}}
+    seeds: {smoke: 2, quick: 100, full: 500}
+    variants: [{label: local, arm: local}, {label: v2v, arm: v2v}, {label: oracle, arm: oracle}]

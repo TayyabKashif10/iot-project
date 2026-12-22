@@ -75,6 +75,8 @@ class Agent:
         self.last_sent: tuple | None = None              # (t, x, y, heading, speed)
         self.alerted = False
         self.nominal = 0.0
+        self.next_decision = -math.inf
+        self.held: tuple = (0.0, None, [])               # last command, decision and tracks
 
     def step(self, t: float, own: OwnState, detections, inbox: list[bytes]) -> Output:
         """One Sense -> Exchange -> Predict -> Act cycle. ``detections`` is None between sensor frames."""
@@ -91,10 +93,19 @@ class Agent:
             if m is not None and m.sender != self.id:
                 self.tracker.add_message(m)
 
+        crossing = self.route.next_crossing(s)
+        if t >= self.next_decision - 1e-9:
+            self.next_decision = t + self.cfg.period
+            self.held = self._decide(t, s, v, crossing)
+        accel, decision, tracks = self.held
+        packets = self._broadcast(t, own, crossing, decision) if self.setup.has_radio else []
+        return Output(accel, packets, decision, tracks)
+
+    def _decide(self, t: float, s: float, v: float, crossing) -> tuple:
+        veh = self.vehicle
         nominal = cruise_accel(self.route, s, v, self.setup.cruise, veh.max_accel, veh.comfort_decel,
                                self.cfg.cautious_speed)
         decision, tracks = None, []
-        crossing = self.route.next_crossing(s)
         if self.setup.avoidance:
             tracks = self.tracker.tracks(t)
             floor = crossing.movement.speed if crossing and crossing.movement.speed < self.setup.cruise else 0.0
@@ -114,8 +125,7 @@ class Agent:
         else:
             accel = nominal
         self.nominal = nominal
-        packets = self._broadcast(t, own, crossing, decision) if self.setup.has_radio else []
-        return Output(accel, packets, decision, tracks)
+        return accel, decision, tracks
 
     def _localise(self, own: OwnState, dt: float) -> None:
         """Position along our route: odometry, gently corrected by satellite fixes."""

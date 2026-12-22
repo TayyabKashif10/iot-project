@@ -1,0 +1,15 @@
+question: When is shared information too stale to help? Do delay, loss and rate act only through information age?
+hypothesis: >
+  Crash risk is explained by mean information age whichever impairment caused it, and reaches the local-only
+  level at an age of one to two seconds.
+blocks:
+  - name: joint
+    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0, scenario.offset_range: 0.8}
+    sample:
+      radio.delay: [linear, 0.0, 2.5]
+      radio.loss: [linear, 0.0, 0.95]
+      beacon.rate_hz: [log, 0.5, 20.0]
+    seeds: {smoke: 20, quick: 500, full: 3000}
+    variants:
+      - {label: v2v, arm: v2v}
+      - {label: local, arm: local, sampled: false}

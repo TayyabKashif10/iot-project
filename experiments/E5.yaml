@@ -1,0 +1,36 @@
+question: What broadcast rate is enough, and does the ETSI adaptive rule match fixed 10 Hz with fewer packets?
+hypothesis: >
+  On a clean channel 2 Hz is enough at the intersection; heavy loss raises the rate needed. ETSI triggering
+  performs like 10 Hz while sending fewer packets.
+blocks:
+  - name: intersection
+    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0}
+    factors:
+      rate:
+        - {label: "0.33", set: {beacon.rate_hz: 0.33}}
+        - {label: "0.5", set: {beacon.rate_hz: 0.5}}
+        - {label: "1", set: {beacon.rate_hz: 1.0}}
+        - {label: "2", set: {beacon.rate_hz: 2.0}}
+        - {label: "5", set: {beacon.rate_hz: 5.0}}
+        - {label: "10", set: {beacon.rate_hz: 10.0}}
+        - {label: "20", set: {beacon.rate_hz: 20.0}}
+        - {label: "ETSI", set: {beacon.policy: etsi}}
+      radio.loss: [0.0, 0.7]
+    seeds: {smoke: 1, quick: 60, full: 300}
+    variants:
+      - {label: v2v, arm: v2v}
+      - {label: local, arm: local, ignores: [rate, radio.loss]}
+  - name: braking
+    base: {scenario.name: braking, scenario.speed: 25.0, scenario.headway: 0.4, scenario.mild_fraction: 0.0}
+    factors:
+      rate:
+        - {label: "1", set: {beacon.rate_hz: 1.0}}
+        - {label: "2", set: {beacon.rate_hz: 2.0}}
+        - {label: "5", set: {beacon.rate_hz: 5.0}}
+        - {label: "10", set: {beacon.rate_hz: 10.0}}
+        - {label: "ETSI", set: {beacon.policy: etsi}}
+        - {label: "1 + alert", set: {beacon.rate_hz: 1.0, beacon.event_triggered: true}}
+    seeds: {smoke: 1, quick: 15, full: 100}
+    variants:
+      - {label: v2v, arm: v2v}
+      - {label: local, arm: local, ignores: [rate]}

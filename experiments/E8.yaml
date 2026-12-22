@@ -1,0 +1,14 @@
+question: How does the benefit grow with the share of cars that have V2V?
+hypothesis: >
+  Roughly with the probability that both cars in an encounter are equipped, so low adoption gives little benefit.
+blocks:
+  - name: intersection
+    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0}
+    factors: {adoption: [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0]}
+    seeds: {smoke: 2, quick: 100, full: 600}
+    variants: [{label: v2v, arm: v2v}]
+  - name: traffic
+    base: {scenario.name: traffic, scenario.duration: 60.0}
+    factors: {adoption: [0.0, 0.25, 0.5, 0.75, 1.0]}
+    seeds: {smoke: 0, quick: 4, full: 30}
+    variants: [{label: v2v, arm: v2v}]

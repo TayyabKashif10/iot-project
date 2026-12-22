@@ -45,6 +45,15 @@ class EgoPlan:
     width: float
 
 
+def _ramp1(v: float, a: float, limit: float, t: np.ndarray) -> np.ndarray:
+    """Scalar-parameter version of :func:`_ramp`."""
+    if abs(a) < 1e-9 or (limit - v) / a <= 0:
+        return v * t
+    t1 = (limit - v) / a
+    tr = np.minimum(t, t1)
+    return v * tr + a / 2 * tr * tr + limit * (t - tr)
+
+
 def _ramp(v, a, limit, t):
     """Distance under acceleration ``a`` until speed reaches ``limit``, constant after."""
     v, a, limit = np.broadcast_arrays(np.asarray(v, float), np.asarray(a, float), np.asarray(limit, float))
@@ -74,13 +83,18 @@ class Predictor:
 
     def assess(self, ego: EgoPlan, tracks: list[Track]) -> tuple[list[Threat], tuple[float, float] | None]:
         """Threats, plus (gap, speed) of the nearest car ahead for normal following."""
-        reach = ego.v * self.cfg.horizon + 10
-        x0, y0, _ = (float(q) for q in self.route.path.body(ego.s, ego.length))
+        go = _ramp1(ego.v, ego.nominal, ego.cruise if ego.nominal > 0 else min(ego.floor, ego.v), self.t)
+        gx, gy, gh = self.route.path.body(ego.s + go, ego.length)
+        # Everything we could occupy lies along this stretch, so cars that cannot reach it are irrelevant.
+        pad = ego.length / 2 + 1.0
+        x0, x1, y0, y1 = gx.min() - pad, gx.max() + pad, gy.min() - pad, gy.max() + pad
         mine: Crossing | None = self.route.next_crossing(ego.s)
         inside = mine is not None and ego.s > mine.entry
         ahead, cases = [], []
         for i, tr in enumerate(tracks):
-            if math.hypot(tr.x - x0, tr.y - y0) > reach + tr.speed * self.cfg.horizon + 10:
+            size = tr.length / 2 + 2.0 + self.cfg.margin_cross + min(self.cfg.sigma_gain * tr.sigma, self.cfg.sigma_cap)
+            reach = (tr.speed + max(tr.accel, 0.0)) * self.cfg.horizon + size
+            if max(x0 - tr.x, tr.x - x1, y0 - tr.y, tr.y - y1) > reach:
                 continue
             hyps = self.map.hypotheses(tr.x, tr.y, tr.heading, tr.length, tr.turn)
             pos = [p for p in (self.leader_position(h, ego.s) for h in hyps) if p is not None]
@@ -108,8 +122,9 @@ class Predictor:
             room += tracks[i].length + 1.0
 
         T = self.t
-        X, Y, H, HL, HW = [], [], [], [], []
-        for i, h, along, _ in cases:
+        X, Y, H, HL, HW, kept = [], [], [], [], [], []
+        for case in cases:
+            i, h, along, _ = case
             tr = tracks[i]
             if along is not None:
                 s = along - queue[i] + self._travel(tr, None)
@@ -120,17 +135,24 @@ class Predictor:
                 d = self._travel(tr, None)
                 x, y = tr.x + d * math.cos(tr.heading), tr.y + d * math.sin(tr.heading)
                 hd = np.full_like(d, tr.heading)
-            X.append(x); Y.append(y); H.append(hd)
-            HL.append(tr.length / 2 + self.cfg.margin_long + min(self.cfg.sigma_gain * tr.sigma, self.cfg.sigma_cap))
+            margin = self.cfg.margin_long if along is not None else self.cfg.margin_cross
+            half = tr.length / 2 + margin + min(self.cfg.sigma_gain * tr.sigma, self.cfg.sigma_cap)
+            if x.min() - half > x1 or x.max() + half < x0 or y.min() - half > y1 or y.max() + half < y0:
+                continue
+            kept.append(case)
+            X.append(x); Y.append(y); H.append(hd); HL.append(half)
             HW.append(tr.width / 2 + self.cfg.margin_lat)
+        cases = kept
+        if not cases:
+            return [], lead
         X, Y, H = np.array(X), np.array(Y), np.array(H)
         HL, HW = np.array(HL)[:, None], np.array(HW)[:, None]
 
         levels = np.r_[LEVELS[LEVELS < ego.max_decel - 0.3], ego.max_decel]
-        go = _ramp(ego.v, ego.nominal, ego.cruise if ego.nominal > 0 else min(ego.floor, ego.v), T)
         lag = np.minimum(T, ego.response)
         brake = ego.v * lag + _ramp(np.full(len(levels), ego.v), -levels, 0.0, np.maximum(T - ego.response, 0.0))
-        ex, ey, eh = self.route.path.body(ego.s + np.vstack([go, brake]), ego.length)
+        bx, by, bh = self.route.path.body(ego.s + brake, ego.length)
+        ex, ey, eh = np.vstack([gx, bx]), np.vstack([gy, by]), np.vstack([gh, bh])
         gap = sat_gap(X[None] - ex[:, None], Y[None] - ey[:, None], eh[:, None], ego.length / 2, ego.width / 2,
                       H[None], HL[None], HW[None])                                    # (plans, cases, time)
         hit = (gap < 0).any(axis=2)
@@ -142,7 +164,7 @@ class Predictor:
             by_track.setdefault(i, []).append(c)
         for i, cs in by_track.items():
             bad = [c for c in cs if hit[0, c]]
-            sep = float(closest[0, cs].min()) + self.cfg.margin_long
+            sep = float(closest[0, cs].min()) + self.cfg.margin_long   # conservative for crossings
             if not bad:
                 threats.append(Threat(tracks[i], math.inf, sep, 0.0, False, cases[cs[0]][2] is not None, True))
                 continue
@@ -165,4 +187,4 @@ class Predictor:
             slow = -(tr.speed ** 2 - h.movement.speed ** 2) / (2 * max(room, 0.5))
             if a > slow - 1.5:                                 # consistent with slowing to turn, not to stop
                 a, limit = max(slow, -8.0), h.movement.speed
-        return _ramp(tr.speed, a, limit, self.t)
+        return _ramp1(tr.speed, a, limit, self.t)

@@ -1,0 +1,77 @@
+import itertools
+import math
+
+import numpy as np
+import pytest
+
+from v2v.config import Config
+from v2v.roadmap import must_yield
+from v2v.scenarios import build_scene
+from v2v.sim.runner import simulate
+
+
+def cfg(name="intersection", arm="v2v", seed=1, **over):
+    return Config(seed=seed, arm=arm).with_({"scenario.name": name} | {k.replace("__", "."): v for k, v in over.items()})
+
+
+def positions(r):
+    return [(c["x"], c["y"], c["v"]) for _, frame in r.trace for c in frame]
+
+
+@pytest.mark.parametrize("name", ["intersection", "traffic"])
+def test_right_of_way_is_unambiguous(name):
+    ms = list(build_scene(cfg(name)).map.movements.values())
+    for a, b in itertools.permutations(ms, 2):
+        if a.junction == b.junction and a.from_edge != b.from_edge:
+            for ia, ib in itertools.product((False, True), repeat=2):
+                assert must_yield(a, b, ia, ib) != must_yield(b, a, ib, ia)
+
+
+def test_map_matching_and_shared_intent():
+    m = build_scene(cfg()).map
+    r = m.route(("wc", "cn"))
+    for s in np.arange(100, r.path.length - 60, 3.7):
+        x, y, h = r.path.body(s, 4.8)
+        hyps = m.hypotheses(float(x), float(y), float(h), 4.8, "l" if s < r.crossings[0].exit else "?")
+        assert any(k.route.edges == r.edges or k.edge == "cn" for k in hyps), s
+    assert len(m.hypotheses(-60, -1.6, 0, 4.8)) == 3 and len(m.hypotheses(-60, -1.6, 0, 4.8, "l")) == 1
+    assert m.hypotheses(-60, 30, 0, 4.8) == []
+
+
+def test_same_seed_same_run():
+    a, b = (positions(simulate(cfg(seed=30), trace=True)) for _ in range(2))
+    assert a == b != positions(simulate(cfg(seed=31), trace=True))
+
+
+@pytest.mark.parametrize("name", ["intersection", "braking"])
+def test_traci_equals_libsumo(name):
+    a = simulate(cfg(name, seed=30), trace=True)
+    b = simulate(cfg(name, seed=30), trace=True, use_traci=True)
+    assert positions(a) == positions(b)
+
+
+@pytest.mark.parametrize("name", ["intersection", "braking"])
+def test_arms_start_identically(name):
+    first = [simulate(cfg(name, arm), trace=True).trace[0][1] for arm in ("none", "local", "v2v", "oracle")]
+    key = [[(c["x"], c["y"]) for c in f] for f in first]
+    assert key[0] == key[1] == key[2] == key[3]
+
+
+@pytest.mark.parametrize("name,n", [("intersection", 25), ("braking", 4)])
+def test_total_loss_equals_local_only(name, n):
+    for s in range(n):
+        a = simulate(cfg(name, "local", s), trace=True)
+        b = simulate(cfg(name, "v2v", s, radio__loss=1.0), trace=True)
+        assert positions(a) == positions(b)
+
+
+def test_observed_delivery_matches_setting():
+    r = simulate(cfg("braking", radio__loss=0.4, radio__delay=0.2), trace=True)
+    n = len(r.packets)
+    assert n > 500 and r.delivery_ratio == pytest.approx(0.6, abs=4 * math.sqrt(0.24 / n))
+    assert all(p.arrives - p.t == pytest.approx(0.2) for p in r.packets if p.arrives is not None)
+
+
+def test_unequipped_cars_stay_silent():
+    r = simulate(cfg("braking", adoption=0.0), trace=True)
+    assert r.packets == []

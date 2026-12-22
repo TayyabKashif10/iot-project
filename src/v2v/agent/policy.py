@@ -35,6 +35,10 @@ class Policy:
         """The car with right of way holds back longer before it brakes."""
         return self.cfg.brake_decel if th.must_yield or th.leader else self.cfg.priority_brake_decel
 
+    @staticmethod
+    def _same(active: list[Threat]) -> Threat:
+        return max(active, key=lambda th: (th.required_decel, -th.ttc))
+
     def decide(self, t: float, v: float, nominal: float, threats: list[Threat], before_line: bool) -> Decision:
         c = self.cfg
         active = [th for th in threats if th.required_decel > 0]
@@ -47,8 +51,8 @@ class Policy:
                 lv = State.EMERGENCY
             elif need >= limit:
                 lv = State.BRAKE
-            elif self.state >= State.BRAKE and need >= c.release_factor * limit:
-                lv = State.BRAKE
+            elif self.state >= State.BRAKE and th is self._same(active):
+                lv = State.BRAKE            # keep braking until the conflict is gone, not merely easier
             elif need >= c.warn_decel:
                 lv = State.WARN
             else:

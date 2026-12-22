@@ -1,0 +1,20 @@
+question: Under which speeds, visibility, headways and densities does V2V matter, and where does it add nothing?
+hypothesis: >
+  V2V helps where sight distance is shorter than stopping distance: high speed and small building setback.
+  With wide setbacks or low speed both arms are safe. In platoons it helps only below about half a second of headway.
+blocks:
+  - name: visibility
+    base: {scenario.name: intersection}
+    factors: {scenario.speed: [8, 11, 14, 17, 20], scenario.setback: [1, 3, 6, 10, 20]}
+    seeds: {smoke: 1, quick: 30, full: 200}
+    variants: [{label: local, arm: local}, {label: v2v, arm: v2v}]
+  - name: headway
+    base: {scenario.name: braking, scenario.mild_fraction: 0.0}
+    factors: {scenario.speed: [15, 25, 33], scenario.headway: [0.2, 0.3, 0.4, 0.6, 0.8, 1.2]}
+    seeds: {smoke: 1, quick: 10, full: 60}
+    variants: [{label: local, arm: local}, {label: v2v, arm: v2v}]
+  - name: density
+    base: {scenario.name: traffic, scenario.duration: 60.0}
+    factors: {scenario.flow: [100, 200, 400]}
+    seeds: {smoke: 0, quick: 4, full: 30}
+    variants: [{label: local, arm: local}, {label: v2v, arm: v2v}]

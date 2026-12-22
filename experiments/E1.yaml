@@ -1,0 +1,30 @@
+question: Does V2V reduce collisions compared with local sensing alone?
+hypothesis: >
+  Yes at the blind intersection, where the hazard is hidden until it is too late to stop; by less in
+  sudden braking, where the car directly ahead is always visible. The oracle arm avoids nearly all crashes.
+blocks:
+  - name: intersection
+    base: {scenario.name: intersection}
+    seeds: {smoke: 20, quick: 150, full: 600}
+    variants: &arms
+      - {label: none, arm: none}
+      - {label: local, arm: local}
+      - {label: cautious, arm: local, set: {policy.cautious_speed: 6.0}}
+      - {label: v2v, arm: v2v}
+      - {label: oracle, arm: oracle}
+  - name: braking
+    base: {scenario.name: braking, scenario.speed: 25.0, scenario.headway: 0.4}
+    seeds: {smoke: 5, quick: 40, full: 200}
+    variants:
+      - {label: none, arm: none}
+      - {label: local, arm: local}
+      - {label: v2v, arm: v2v}
+      - {label: oracle, arm: oracle}
+  - name: traffic
+    base: {scenario.name: traffic, scenario.duration: 60.0}
+    seeds: {smoke: 1, quick: 6, full: 40}
+    variants:
+      - {label: local, arm: local}
+      - {label: cautious, arm: local, set: {policy.cautious_speed: 6.0}}
+      - {label: v2v, arm: v2v}
+      - {label: oracle, arm: oracle}

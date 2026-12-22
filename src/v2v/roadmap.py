@@ -37,7 +37,7 @@ class LanePath:
     def at(self, s):
         """Points at arc length ``s`` (array)."""
         u = np.asarray(s, dtype=float) / self.ds
-        i = np.clip(u.astype(int), 0, self._n - 2)
+        i = np.minimum(np.maximum(u.astype(np.intp), 0), self._n - 2)
         f = u - i                                      # outside [0, 1] beyond the ends
         x, y = self.x, self.y
         return x[i] + f * (x[i + 1] - x[i]), y[i] + f * (y[i + 1] - y[i])

@@ -1,0 +1,21 @@
+question: How much packet delay can be tolerated?
+hypothesis: >
+  With timestamp-based compensation the benefit survives several hundred milliseconds, because a car's motion is
+  predictable over that time. Without compensation, position errors of speed x delay make it fail much sooner.
+blocks:
+  - name: intersection
+    base: {scenario.name: intersection, scenario.speed: 17.0, scenario.setback: 1.0}
+    factors:
+      radio.delay: [0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5]
+      beacon.compensate_delay: [true, false]
+    seeds: {smoke: 1, quick: 60, full: 300}
+    variants: &v
+      - {label: v2v, arm: v2v}
+      - {label: local, arm: local, ignores: [radio.delay, beacon.compensate_delay]}
+  - name: braking
+    base: {scenario.name: braking, scenario.speed: 25.0, scenario.headway: 0.4, scenario.mild_fraction: 0.0}
+    factors: {radio.delay: [0.0, 0.1, 0.2, 0.3, 0.5, 1.0]}
+    seeds: {smoke: 1, quick: 15, full: 100}
+    variants:
+      - {label: v2v, arm: v2v}
+      - {label: local, arm: local, ignores: [radio.delay]}

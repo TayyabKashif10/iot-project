@@ -31,6 +31,7 @@ class GnssConfig(_Model):
     bias_tau: float = 60.0           # s
     white_std: float = 0.1           # m
     speed_std: float = 0.05          # m/s
+    claimed_std: float | None = None # m, accuracy the car reports; None = the truth
 
 
 class RadioConfig(_Model):
@@ -75,15 +76,16 @@ class VehicleConfig(_Model):
 
 
 class PolicyConfig(_Model):
+    period: float = 0.1              # s between decisions
     horizon: float = 6.0             # s
     rollout_dt: float = 0.1
     warn_decel: float = 2.0          # warn when at least this braking is needed
     brake_decel: float = 3.0         # brake when at least this braking is needed
     priority_brake_decel: float = 4.5  # same, for the car with right of way
     emergency_decel: float = 5.0     # UN R152 minimum emergency braking demand
-    release_factor: float = 0.6
     release_hold: float = 0.4        # s
-    margin_long: float = 1.0         # m
+    margin_long: float = 1.0         # m, to a car ahead in our own lane
+    margin_cross: float = 2.0        # m, ahead of and behind crossing traffic
     margin_lat: float = 0.3          # m
     sigma_gain: float = 1.0          # margin added per metre of position std
     sigma_cap: float = 4.0           # m
