@@ -147,6 +147,9 @@ class Runner:
                 tick += 1
                 t = tick * dt
                 present = set(self.backend.present())
+                missing = [c.vid for c in self.cars.values() if c.vid not in present and t - c.entered <= dt * 1.5]
+                if missing:
+                    raise RuntimeError(f"SUMO did not insert {missing} at t={t:.2f} s (seed {cfg.seed})")
                 for i in [i for i, c in self.cars.items() if c.vid not in present and t - c.entered > 1.0]:
                     c = self.cars.pop(i)
                     res.completed += c.wreck_v is None
@@ -274,7 +277,10 @@ class Runner:
     def _snapshot(self, c: Car, b, v, out) -> dict:
         d = out.decision
         th = d.threat if d else None
-        return {"id": c.index, "x": b[0], "y": b[1], "h": b[2], "v": v, "a": c.actuator.accel, "state": int(c.state),
+        state = int(c.state)
+        if d is None or not c.spawn.compliant or c.spawn.script:         # show a scripted stop as braking
+            state = max(state, 2 if c.actuator.accel < -2.9 and c.wreck_v is None and state == 0 else 0)
+        return {"id": c.index, "x": b[0], "y": b[1], "h": b[2], "v": v, "a": c.actuator.accel, "state": state,
                 "ttc": th.ttc if th else math.inf, "need": th.required_decel if th else 0.0,
                 "threat": th.track.sender if th else -1, "source": th.track.source if th else "",
                 "age": th.track.age if th else math.nan, "wreck": c.wreck_v is not None, "radio": c.radio,

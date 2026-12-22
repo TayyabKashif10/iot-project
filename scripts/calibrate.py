@@ -1,7 +1,8 @@
 """Choose braking thresholds for each arm by the same procedure, on seeds never used for evaluation.
 
 Score = crash rate on real hazards + 0.1 x unnecessary-braking rate on safe passes: a crash is
-worth ten needless brake applications. Ties go to the larger (less intrusive) threshold.
+worth ten needless brake applications. Settings within 0.01 of the best score are treated as tied, and
+the tied setting closest to the design values (3.0 and 4.5 m/s^2) wins, not one at the edge of the grid.
 """
 
 import argparse
@@ -32,9 +33,10 @@ def main():
         report.append((arm, b, p, crash, needless, crash + 0.1 * needless))
     rep = pd.DataFrame(report, columns=["arm", "brake", "priority", "crash", "needless", "score"])
     for arm, g in rep.groupby("arm"):
-        g = g.sort_values(["score", "brake", "priority"], ascending=[True, False, False])
-        print(f"\n{arm}\n{g.head(6).to_string(index=False)}")
-        w = g.iloc[0]
+        g = g.assign(distance=(g.brake - 3.0).abs() + (g.priority - 4.5).abs()).sort_values(["score", "distance"])
+        tied = g[g.score <= g.score.min() + 0.01]
+        w = tied.sort_values("distance").iloc[0]
+        print(f"\n{arm}: {len(tied)} of {len(g)} settings tied; chose {w.brake}/{w.priority}\n{g.head(5).to_string(index=False)}")
         chosen[arm] = {"policy.brake_decel": float(w.brake), "policy.priority_brake_decel": float(w.priority),
                        "policy.warn_decel": max(1.5, float(w.brake) - 1.0)}
     rep.to_csv(CALIBRATED.with_suffix(".csv"), index=False, float_format="%.4f")

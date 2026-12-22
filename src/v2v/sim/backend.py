@@ -46,6 +46,13 @@ class Backend:
         self.api.vehicletype.setWidth("car", width)
         self.api.vehicletype.setMinGap("car", 0.0)
         self.api.vehicletype.setMaxSpeed("car", 60.0)
+        # SUMO refuses to insert cars it thinks are too close. These values only affect that check:
+        # speeds come from us, and the runner verifies that every car really was inserted.
+        self.api.vehicletype.setTau("car", 0.001)
+        self.api.vehicletype.setDecel("car", 200.0)
+        self.api.vehicletype.setEmergencyDecel("car", 200.0)
+        self.api.vehicletype.setApparentDecel("car", 200.0)
+        self.api.vehicletype.setImperfection("car", 0.0)
         self._n_routes = 0
 
     def add(self, vid: str, edges, front_s: float, speed: float) -> None:

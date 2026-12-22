@@ -22,7 +22,8 @@ from v2v.worker import run_chunk
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "results"
 CALIBRATED = ROOT / "configs" / "calibrated.yaml"
-EVAL_SEED0 = 10_000            # calibration uses seeds below 5000, pilots 5000-9999
+# Calibration uses seeds below 5000. Only the full tier ever sees the evaluation seeds.
+SEED0 = {"smoke": 5_000, "quick": 5_000, "full": 10_000}
 TIERS = ("smoke", "quick", "full")
 _BEHAVIOUR = ("agent", "env", "sim", "scenarios")       # code that can change a simulation
 
@@ -92,7 +93,7 @@ def jobs(spec: dict, tier: str) -> list[tuple[dict, Config]]:
                 if burst > 1 and (loss >= 1 or burst < 1 / (1 - loss) - 1e-9):
                     continue                                         # no such bursty process exists
                 for k in range(n):
-                    seed = EVAL_SEED0 + k
+                    seed = SEED0[tier] + k
                     extra = _sampled(block["sample"], seed) if "sample" in block and variant.get("sampled", True) else {}
                     arm = variant["arm"]
                     cfg = Config(seed=seed, arm=arm).with_(calibrated(arm) | over | extra)

@@ -75,3 +75,14 @@ def test_observed_delivery_matches_setting():
 def test_unequipped_cars_stay_silent():
     r = simulate(cfg("braking", adoption=0.0), trace=True)
     assert r.packets == []
+
+
+@pytest.mark.parametrize("headway", [0.2, 0.4, 1.0])
+def test_whole_platoon_exists_at_the_requested_gaps(headway):
+    """SUMO silently delays cars it considers unsafe to insert; ours must all be there from the start."""
+    r = simulate(cfg("braking", "none", scenario__headway=headway), trace=True)
+    frame = r.trace[0][1]
+    assert len(frame) == 5
+    xs = sorted(c["x"] for c in frame)
+    for gap in np.diff(xs) - 4.8:
+        assert max(3.0, 0.69 * headway * r.meta["va"]) - 0.05 <= gap <= max(3.0, 1.31 * headway * r.meta["va"]) + 0.05
