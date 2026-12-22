@@ -16,7 +16,7 @@ DEMOS = {
     "intersection": {"seed": 1, "scenario.speed": 17.0, "scenario.setback": 1.0, "scenario.other": "violator",
                      "scenario.maneuvers": "straight", "scenario.offset_range": 0.5},
     "braking": {"seed": 3, "scenario.speed": 25.0, "scenario.headway": 0.3, "scenario.mild_fraction": 0.0},
-    "traffic": {"seed": 1, "scenario.duration": 60.0, "scenario.flow": 300.0},
+    "traffic": {"seed": 8, "scenario.duration": 60.0, "scenario.flow": 300.0},
 }
 ARMS = ("none", "local", "v2v", "oracle")
 

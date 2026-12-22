@@ -44,7 +44,7 @@ def summarise(cfg: Config, r: Result) -> dict:
         "warn_source": first.source if first else "", "warn_age": first.age if first else math.nan,
         "warn_ttc": sum(min(w.ttc, 99) for w in r.warnings) / len(r.warnings) if r.warnings else math.nan,
         "mean_age": sum(r.ages) / len(r.ages) if r.ages else math.nan,
-        "delivery": r.delivery_ratio, "lost_time": r.lost_time, "vehicle_km": r.vehicle_km,
+        "delivery": r.delivery_ratio, "packets": r.packets_sent, "vehicle_s": 3600 * r.vehicle_hours, "lost_time": r.lost_time, "vehicle_km": r.vehicle_km,
         "encounters": r.encounters, "duration": r.duration, "timed_out": r.timed_out,
         "sumo_agrees": {(f"v{c.a}", f"v{c.b}") for c in hits} <= {tuple(sorted(p)) for p in r.sumo_pairs},
     }

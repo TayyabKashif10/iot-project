@@ -1,0 +1,21 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern,microtype}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs,amsmath,graphicx,array,caption,float}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\input{tier.tex}\input{\results/numbers.tex}\input{calibration.tex}
+% Every measured number in the text comes from results/<tier>/numbers.tex; a missing one prints as ??
+\newcommand{\val}[1]{\ifcsname v@#1\endcsname\csname v@#1\endcsname\else\textbf{??}\typeout{MISSING VALUE #1}\fi}
+\newcommand{\fig}[3]{\begin{figure}[ht]\centering\includegraphics[width=\linewidth]{\results/figures/#1.pdf}\caption{#2}\label{fig:#3}\end{figure}}
+\title{Vehicle-to-Vehicle Collision Avoidance:\\ Design, Implementation and Evaluation in Simulation}
+\author{Tayyab bin Kashif (454166) \and Sabih Ali (464809) \and Nauman Chaudhry (454876)}
+\date{CS-335 Internet of Things, BESE-14A}
+\begin{document}
+\maketitle
+\input{abstract}
+\tableofcontents
+\input{method}
+\input{results}
+\input{refs}
+\end{document}

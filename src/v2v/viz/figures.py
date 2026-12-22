@@ -160,6 +160,7 @@ class Analysis:
                 a.plot([lo, hi], [y, y], color=INK, lw=1.2)
                 a.text(hi, y, f"  {p:.1f}" if block != "traffic" else f"  {p:.2f}", va="center", fontsize=8.5)
                 n = len(g)
+                self.rate(f"e1-{block}-{arm}-stuck", int(g.timed_out.sum()), n)
                 speed = g.lost_time.mean()
                 rows.append({"scenario": block, "arm": ARM_NAME[arm], "runs": n, "crash": p, "lo": lo, "hi": hi,
                              "impact": g.impact_speed.mean(), "lead": g.lead_time.mean() if "lead_time" in g else math.nan,
@@ -296,6 +297,10 @@ class Analysis:
             off = -0.12 if loss == 0 else 0.12
             ax[0].plot([7 + off] * 2, [100 * lo, 100 * hi], color=colour, lw=1.5)
             ax[0].plot(7 + off, 100 * p, m, color=colour, ms=6.5, mec="white", clip_on=False)
+        for scene in ("intersection", "braking"):                  # what each policy costs in packets per car
+            q = self.data("E5", scene); q = q[q.variant == "v2v"]
+            for k, g in q.groupby("rate"):
+                self.note(f"e5-sent-{scene}-{k.replace(' + ', '-')}", g.packets.sum() / g.vehicle_s.sum(), "{:.1f}")
         self.reference(ax[0], d[d.variant == "local"], record="e5-local")
         ax[0].set(xticks=range(8), xticklabels=names, xlabel="Broadcast rate (Hz), and ETSI adaptive rule", title="Blind intersection")
         self.percent(ax[0])

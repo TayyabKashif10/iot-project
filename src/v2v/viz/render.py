@@ -20,6 +20,9 @@ from v2v.viz.style import ARM_NAME, INK, MUTED, STATE, STATE_NAME
 
 SPEEDUP_FPS = 20            # one frame per 0.05 s of simulated time = real time
 WRECK = "#5b2d8c"
+PAINT = ["#ffffff", *STATE[1:]]       # cruising cars must stand out from the grey road
+START = {"intersection": 2.5, "traffic": 5.0, "braking": 0.0}   # s; before this the view is empty
+LINK_RANGE = 90.0           # m; in traffic only links between nearby cars are drawn
 
 
 class Panel:
@@ -40,16 +43,16 @@ class Panel:
         roads = [s for s in m.shapes.values()] + [list(k.internal) for k in m.movements.values() if len(k.internal) > 1]
         self.roads = LineCollection(roads, colors="#878c93", zorder=1, capstyle="round")
         ax.add_collection(self.roads)
-        self.ok = ax.add_collection(LineCollection([], colors="#257de0", linewidths=2.2, zorder=8))
+        self.ok = ax.add_collection(LineCollection([], colors="#257de0", linewidths=1.0 if self.name == "traffic" else 2.2, alpha=0.8, zorder=8))
         self.lost = ax.add_collection(LineCollection([], colors="#dc3c3d", linewidths=1.6, linestyles=":", zorder=8))
-        self.cars = ax.add_collection(PolyCollection([], edgecolors="white", linewidths=1.2, zorder=6))
-        self.labels = [ax.text(0, 0, "", fontsize=12, color=INK, zorder=9, ha="center", va="center", fontweight="bold",
+        self.cars = ax.add_collection(PolyCollection([], edgecolors="#30343a", linewidths=0.9, zorder=6))
+        self.labels = [ax.text(0, 0, "", fontsize=12, color=INK, zorder=9, ha="center", va="center", fontweight="bold", clip_on=True,
                                bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5)) for _ in range(6)]
         self.rings = [ax.add_patch(Circle((0, 0), 1, fill=False, ec="#9a9a9a", lw=1, ls="--", zorder=5, visible=False))
                       for _ in range(2)]
         self.boom = ax.plot([], [], marker=(8, 1, 0), ms=38, mfc="none", mec="#dc3c3d", mew=3, zorder=10)[0]
         self.text = ax.text(0.0, -0.025, "", transform=ax.transAxes, va="top", fontsize=12.5, color=INK, linespacing=1.55)
-        half = {"intersection": 56, "traffic": 235, "braking": 0}[self.name]
+        half = {"intersection": 72, "traffic": 235, "braking": 0}[self.name]
         if self.name != "braking":
             c = 150 if self.name == "traffic" else 0
             ax.set_xlim(c - half, c + half); ax.set_ylim(c - half, c + half)
@@ -74,8 +77,8 @@ class Panel:
             self._widths(2 * half)
         big = 2.0 if self.name == "traffic" else 1.0
         self.cars.set_verts([corners((c["x"], c["y"], c["h"], 2.4 * big, 0.9 * big)) for c in frame])
-        self.cars.set_facecolors([WRECK if c["wreck"] else STATE[c["state"]] for c in frame])
-        few = len(frame) <= 6
+        self.cars.set_facecolors([WRECK if c["wreck"] else PAINT[c["state"]] for c in frame])
+        few = self.name != "traffic"
         for k, lab in enumerate(self.labels):
             show = few and k < len(frame)
             lab.set_visible(show)
@@ -85,9 +88,10 @@ class Panel:
                 lab.set_position((c["x"] - dx if self.name != "braking" else c["x"], c["y"] - dy if self.name != "braking" else c["y"] + dy))
                 lab.set_text("AB"[c["id"]] if self.name == "intersection" else str(c["id"] + 1))
         ok, lost = [], []
-        if few and t <= last:
+        if t <= last:
             for e in self.res.packets or []:
-                if now - 0.12 < e.t <= now and e.tx in where and e.rx in where:
+                if now - 0.12 < e.t <= now and e.tx in where and e.rx in where and (
+                        few or math.dist(where[e.tx], where[e.rx]) < LINK_RANGE):
                     (ok if e.arrives is not None else lost).append([where[e.tx], where[e.rx]])
         self.ok.set_segments(ok); self.lost.set_segments(lost)
         if self.name == "intersection":
@@ -136,7 +140,7 @@ def compare(cfg: Config, arms=("local", "v2v"), out: Path = Path("results/videos
              fontsize=20, color=INK)
     clock = fig.text(0.98, 0.965, "", fontsize=20, color=INK, ha="right", family="monospace")
     fig.text(0.98, 0.012, "blue line: packet delivered    red dotted line: packet lost    car colour: "
-             "grey cruising, yellow warning, orange braking, red emergency, purple crashed", fontsize=12, color=MUTED, ha="right")
+             "white cruising, yellow warning, orange braking, red emergency, purple crashed", fontsize=12, color=MUTED, ha="right")
     fig.canvas.draw()
     panels = [Panel(ax, r, ARM_NAME[a]) for ax, r, a in zip(axes.flat, runs, arms)]
     end = max(p.times[-1] for p in panels) + 1.5
@@ -156,7 +160,7 @@ def compare(cfg: Config, arms=("local", "v2v"), out: Path = Path("results/videos
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "1920x1080",
                                "-r", str(fps), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20",
                                "-preset", "veryfast", str(out)], stdin=subprocess.PIPE)
-        for k in range(int(end * fps)):
+        for k in range(int(START[c.scenario.name] * fps), int(end * fps)):
             show(k / fps)
             fig.canvas.draw()
             ff.stdin.write(fig.canvas.buffer_rgba())

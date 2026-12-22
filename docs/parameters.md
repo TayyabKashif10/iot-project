@@ -30,6 +30,7 @@
 | `sensor.confirm_frames` | 3 at 10 Hz | Assumption: a track needs three sightings |
 | `gnss.bias_std` | 0.5 m | Assumption; swept in E9 |
 | `policy.brake_decel`, `priority_brake_decel`, `warn_decel` | see `configs/calibrated.yaml` | Chosen by `scripts/calibrate.py`, same procedure for both arms |
+| `policy.creep_after`, `creep_speed` | 3 s, 2 m/s | Assumption: how a standoff between two stopped cars is resolved |
 | `policy.margin_*` | 1 m ahead, 2 m crossing, 0.3 m sideways | Assumption |
 
 The message layout is *modelled on* the SAE J2735 basic safety message. We did not have access to the standard's

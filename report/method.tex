@@ -80,6 +80,8 @@ Once braking, a car keeps braking until the conflict has gone. An earlier versio
 
 At junctions each car works out the right of way for itself: a car already inside goes first, then the major road, then left turns yield to oncoming traffic, then the car from the right goes first. For any two movements exactly one car must yield, which a test checks exhaustively. The car with right of way uses a higher braking threshold, so it reacts only if the other is not yielding.
 
+Two cars that both stop can end up waiting for each other. After 3\,s of such a standoff, the car with right of way edges forward at up to 2\,m/s with reduced margins (0.4\,m), provided its path is physically free. If it does not move, the other car tries 2\,s later. Cars cannot reverse, so if each blocks the other's path they stay where they are. We call this a \emph{gridlock}, report it separately and do not count it as a crash.
+
 In \emph{warn} mode the car never brakes by itself. A simulated driver brakes at 6\,m/s$^2$ after a log-normal reaction time with a median of 1.25\,s, Green's estimate for unexpected but common events \cite{green}. Warnings allow for that median.
 
 Normal driving uses a cruise controller that slows for turns and the Intelligent Driver Model \cite{idm} for following, based only on perceived cars. The actuator adds 0.1\,s of dead time, a 0.15\,s lag and a braking limit of 8\,m/s$^2$ (varied by $\pm1.5$\,m/s$^2$ between cars in platoons and traffic).
@@ -109,8 +111,9 @@ Every random number is a hash of the seed, its purpose, the cars involved and a 
 \begin{description}
 \item[Collision rate.] Runs with at least one collision divided by all runs; in the grid, collisions per 100 vehicle-km. Parameter sweeps use only the runs in which the matched no-avoidance run crashes, and report the share of these crashes that still happen.
 \item[Warning lead time.] Impact time in the matched no-avoidance run minus the time of the first warning.
-\item[Braking response time.] From hazard onset to the first firm braking request ($\ge2.9$\,m/s$^2$). The hazard begins when the leader brakes, or, at the intersection, 6\,s (the prediction horizon) before the impact in the matched run.
+\item[Braking response time.] From hazard onset to the first later firm braking request ($\ge2.9$\,m/s$^2$). The hazard begins when the leader brakes, or, at the intersection, 6\,s (the prediction horizon) before the impact in the matched run.
 \item[Minimum distance.] Smallest gap between vehicle outlines.
+\item[Gridlock.] The run reaches its time limit with cars still standing.
 \item[Unnecessary braking.] Firm braking in a run whose matched no-avoidance run stays at least 3\,m apart, or in which the leader only slowed gently.
 \item[False warning.] A warning at a moment when the same predictor, given perfect information, sees no conflict.
 \item[Information age.] Time since the state in the newest message was measured, averaged over senders and time.

@@ -27,6 +27,9 @@ collision avoidance, yielding and insertion checks are off: they use perfect kno
 each car senses, decides (10 Hz) and broadcasts; new speeds take effect in the next step. A packet therefore needs at
 least one step (50 ms; 100 ms in the traffic grid) to have an effect.
 
+**Standoffs.** Two stopped cars can each wait for the other. After 3 s the one with right of way creeps past at up to 2 m/s
+if its path is free, then the other tries. Cars cannot reverse, so a few nose-to-nose stops stay stuck; `timed_out` marks them.
+
 **Randomness.** Every random number is a hash of (seed, purpose, who, when). Runs that share a seed share traffic,
 sensor noise and packet fate, whatever else differs, which is what makes paired comparisons valid.
 

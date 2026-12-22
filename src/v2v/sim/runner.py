@@ -74,6 +74,7 @@ class Result:
     completed: int = 0
     encounters: int = 0
     delivery_ratio: float = math.nan
+    packets_sent: int = 0
     timed_out: bool = False
     sumo_pairs: set = field(default_factory=set)
     trace: list | None = None
@@ -200,6 +201,7 @@ class Runner:
             self.backend.close()
         res.duration = t
         res.delivery_ratio = self.channel.delivery_ratio
+        res.packets_sent = sum(self.channel.sent.values())
         res.packets = self.channel.events
         return res
 
