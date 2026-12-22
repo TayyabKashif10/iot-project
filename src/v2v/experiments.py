@@ -75,6 +75,7 @@ def _sampled(spec: dict, seed: int) -> dict:
 def jobs(spec: dict, tier: str) -> list[tuple[dict, Config]]:
     """Expand blocks x factor grid x variants x seeds into (labels, config) pairs."""
     out = []
+    tuned = {arm: calibrated(arm) for arm in ("none", "local", "v2v", "oracle")}
     for block in spec["blocks"]:
         n = block["seeds"][tier]
         factors = block.get("factors", {})
@@ -92,11 +93,14 @@ def jobs(spec: dict, tier: str) -> list[tuple[dict, Config]]:
                 burst, loss = over.get("radio.burst_length", 1), over.get("radio.loss", 0)
                 if burst > 1 and (loss >= 1 or burst < 1 / (1 - loss) - 1e-9):
                     continue                                         # no such bursty process exists
+                arm = variant["arm"]
+                cell = Config(arm=arm).with_(tuned[arm] | over)              # validated once per cell
                 for k in range(n):
                     seed = SEED0[tier] + k
                     extra = _sampled(block["sample"], seed) if "sample" in block and variant.get("sampled", True) else {}
-                    arm = variant["arm"]
-                    cfg = Config(seed=seed, arm=arm).with_(calibrated(arm) | over | extra)
+                    cfg = cell.model_copy(update={"seed": seed})
+                    if extra:
+                        cfg = cfg.with_(extra)
                     out.append(({"block": block["name"], "variant": variant["label"], **labels, **extra}, cfg))
     return out
 

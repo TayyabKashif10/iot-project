@@ -6,16 +6,20 @@ cycler==0.12.1
 eclipse-sumo==1.29.0
 execnet==2.1.2
 fonttools==4.69.1
+formulaic==1.2.2
 hypothesis==6.177.3
 iniconfig==2.3.1
+interface_meta==2.0.1
 kiwisolver==1.5.1
 libsumo==1.29.0
 markdown-it-py==4.4.0
 matplotlib==3.11.2
 mdurl==0.1.2
+narwhals==2.31.0
 numpy==2.4.6
 packaging==26.4
 pandas==3.1.2
+patsy==1.0.3
 pillow==13.0.0
 pluggy==1.7.0
 psutil==7.2.2
@@ -32,6 +36,7 @@ rich==15.0.0
 scipy==1.17.1
 shellingham==1.5.4
 sortedcontainers==2.4.0
+statsmodels==0.15.0
 sumo-data==1.29.0
 sumolib==1.29.0
 traci==1.29.0
@@ -39,3 +44,4 @@ typer==0.29.5
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 tzdata==2026.6
+wrapt==2.5.2

@@ -1,9 +1,9 @@
-# Written by scripts/calibrate.py (60 seeds per setting)
+# Written by scripts/calibrate.py (100 seeds per setting)
 local:
-  policy.brake_decel: 5.0
-  policy.priority_brake_decel: 6.0
-  policy.warn_decel: 4.0
+  policy.brake_decel: 3.5
+  policy.priority_brake_decel: 4.5
+  policy.warn_decel: 2.5
 v2v:
-  policy.brake_decel: 5.0
-  policy.priority_brake_decel: 6.0
-  policy.warn_decel: 4.0
+  policy.brake_decel: 3.0
+  policy.priority_brake_decel: 4.5
+  policy.warn_decel: 2.0

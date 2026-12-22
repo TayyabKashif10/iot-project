@@ -1,0 +1,123 @@
+\section{Introduction}
+Automated driving mostly improves what one vehicle can sense and decide by itself. No on-board sensor, however good, can see through a building or through the car in front. Vehicle-to-vehicle (V2V) communication offers a way around this limit: cars tell each other where they are, how fast they are going and whether they are braking.
+
+This project implements the decentralised collision-avoidance system described in our proposal \cite{proposal} and measures it in simulation. V2V is not new, and we do not propose a new standard. The contribution is a controlled comparison that answers two questions:
+\begin{enumerate}
+\item When does network-assisted driving prevent crashes that independent sensing cannot, and when does it add nothing?
+\item How do delay, packet loss, broadcast rate, position error, partial adoption and a realistic radio channel limit that benefit?
+\end{enumerate}
+We break these into eleven experiments (E1 to E11) plus a validation of the simulator (E0). Table~\ref{tab:rq} lists them.
+
+\begin{table}[ht]\centering\small
+\caption{Experiments. Each has a definition file with a hypothesis that was committed before the final runs.}\label{tab:rq}
+\begin{tabular}{@{}llp{0.72\linewidth}@{}}\toprule
+ID & Factor & Question\\\midrule
+E0 & Validation & Does the simulator agree with physics, with itself at finer steps, and with SUMO?\\
+E1 & Information & Does V2V reduce collisions compared with local sensing alone?\\
+E2 & Conditions & At which speeds, visibility, headways and densities does it matter?\\
+E3 & Delay & How much packet delay can be tolerated, with and without compensation?\\
+E4 & Loss & How much loss can be tolerated, and does burstiness matter?\\
+E5 & Rate & What broadcast rate is enough? Does the ETSI adaptive rule match 10\,Hz?\\
+E6 & Staleness & Do delay, loss and rate act only through the age of information?\\
+E7 & Thresholds & What does V2V cost in false warnings and unnecessary braking?\\
+E8 & Adoption & How does the benefit grow with the share of equipped cars?\\
+E9 & Positioning & At what position error does shared data stop helping?\\
+E10 & Radio & Do the conclusions survive a realistic and congested channel?\\
+E11 & Response & How much benefit remains if the car only warns a human?\\\bottomrule
+\end{tabular}\end{table}
+
+\section{System design}
+\subsection{Simulation platform}
+SUMO 1.29.0 \cite{sumo} provides the roads, routes and vehicle motion, and Python controls it through the TraCI interface. Batches use \texttt{libsumo}, the in-process version of the same interface; E0 confirms that both give identical trajectories.
+
+By default SUMO vehicles have perfect knowledge of each other: they yield to cars hidden behind walls and never drive unsafely close. A ``local sensing'' baseline built on that behaviour would be meaningless. We therefore switch SUMO's safety logic off (\texttt{speedMode} 96, lane changes and teleporting disabled) and command each car's speed in every step. A self-check script verifies that SUMO follows these commands exactly, including braking beyond its own limits.
+
+SUMO also refuses, silently, to insert cars that it considers too close together. In an early version this removed three of the five cars from short-headway platoons and made the braking scenario look harmless. The runner now stops with an error if any car is missing, and a test checks the initial gaps.
+
+\subsection{Decentralisation}
+Each car runs its own instance of the agent. The agent's only inputs are its own instrument readings, the detections of its own sensor, and the bytes its radio received. Its only outputs are an acceleration request and bytes to broadcast. It holds no reference to the simulator, the channel or another agent, and an automated test enforces this. All cars share a static road map, as a navigation unit would.
+
+\subsection{Sense}
+The on-board sensor reports objects within 80\,m in all directions, ten times per second, with Gaussian errors of 0.2\,m in position, 0.2\,m/s in speed and 1.5$^\circ$ in heading. Rays are cast from the sensor to the centre and corners of each target. If buildings \emph{or other vehicles} block more than 60\% of these points, the target is not detected. Detections are anonymous. Position from satellite navigation has a slowly drifting error (Gauss--Markov, 0.5\,m standard deviation per axis, 60\,s time constant) plus 0.1\,m of white noise. Each car projects its own fixes onto its route and combines them with odometry.
+
+\subsection{Exchange}
+A message has 40 bytes: version, type, sequence number, temporary sender ID, timestamp, position, speed, heading, acceleration, size, position accuracy, intended turn, braking and yielding flags, and a checksum. The content is modelled on the basic safety message, but the encoding is our own. Cars exchange the encoded bytes, so quantisation and corruption checks are real. Broadcasts are periodic (10\,Hz by default) with a random phase per car, or follow the ETSI rule \cite{etsi}: a new message when heading changed by more than 4$^\circ$, position by more than 4\,m or speed by more than 0.5\,m/s since the last one, at intervals between 100\,ms and 1\,s.
+
+\subsection{Channel models}
+The \emph{simple} channel follows the proposal: a maximum range (300\,m), a delay with optional jitter, and an average loss probability. Losses are independent or follow a two-state Gilbert--Elliott process with a chosen mean burst length $B$ and loss rate $p$; the chance of leaving the good state is $p/(B(1-p))$, so not every pair $(B,p)$ exists.
+
+The \emph{physical} channel computes received power. With a clear line of sight we use free-space loss and Nakagami fading ($m=1.05$). Around corners we use VirtualSource11p, a model fitted to measurements at real intersections \cite{mangel}:
+\begin{equation}
+L = 3.75 + 2.94\,i_s + 10\log_{10}\!\left[\left(\frac{d_t^{0.957}}{(x_t w_r)^{0.81}}\,\frac{4\pi d_r}{\lambda}\right)^{2.69}\right]\ \text{dB},
+\end{equation}
+where $d_t$ and $d_r$ are the distances of transmitter and receiver from the junction centre, $x_t$ is the distance from the transmitter to the wall, $w_r$ is the width of the receiver's street and $i_s$ marks suburban junctions. Beyond 180\,m, $d_r$ is replaced by $d_r^2/180\,$m. Fading is normal with $\sigma=4.1$\,dB. Packets below $-92$\,dBm are lost. Cars on streets that share no junction cannot hear each other. Channel load $G$ is the fraction of time the channel is occupied; a packet survives interference with probability $e^{-2hG}$, where $h=0.3$ is the assumed share of load that carrier sensing misses. This last part is a simplification, not a protocol simulation.
+
+\subsection{Track}
+Local detections are associated with existing tracks by nearest neighbour and filtered with a Kalman filter. A track needs three sightings before it is used. Acceleration is not measured, so the filter must infer it from speed, with a lag. For each sender the car keeps the newest message, by timestamp rather than arrival, and extrapolates it to the present at constant acceleration (never into reverse). Position uncertainty grows with the message's age. Information older than 3\,s is discarded.
+
+If a local track and a message describe the same car (close in position, heading and speed), they are merged. The errors may be correlated, so we use covariance intersection \cite{ci}. For isotropic uncertainty this reduces to keeping the more certain estimate of each quantity. In practice position comes from the sensor, and acceleration and intent from the message.
+
+\subsection{Predict}
+For each tracked car the predictor finds the lanes it may be on and the ways it may continue. A shared turn intention leaves one option; otherwise all are considered. It then rolls both cars forward for 6\,s in 0.1\,s steps. The other car keeps its speed, keeps braking if it is braking, or slows for its turn. Our own car follows its intended motion and, alternatively, thirteen levels of constant braking after its response time. The separation of the two outlines, enlarged by safety margins and by position uncertainty, gives three quantities:
+\begin{itemize}
+\item time to collision (TTC): when the outlines first touch if we carry on;
+\item predicted minimum separation if we carry on;
+\item required deceleration $a_\mathrm{req}$: the gentlest braking level without contact.
+\end{itemize}
+Crossing, merging and following are handled by the same computation. When several cars queue ahead, a braking car further ahead is treated as stopping short by the length of the cars in between, since they need room too.
+
+\subsection{Act}
+\begin{table}[ht]\centering\small
+\caption{States of the policy. Thresholds come from calibration (Section~\ref{sec:calibration}).}
+\begin{tabular}{@{}lll@{}}\toprule
+State & Entered when & Action\\\midrule
+Normal & no conflict, or $a_\mathrm{req}$ below the warning threshold & drive normally; never accelerate into a conflict\\
+Warning & $a_\mathrm{req}\ge$ warning threshold & warn\\
+Braking & $a_\mathrm{req}\ge$ braking threshold & brake at $1.1\,a_\mathrm{req}+0.2$\,m/s$^2$\\
+Emergency & $a_\mathrm{req}\ge5$\,m/s$^2$, or no level suffices & brake fully\\\bottomrule
+\end{tabular}\end{table}
+Once braking, a car keeps braking until the conflict has gone. An earlier version released the brakes as soon as gentler braking would just suffice, and one test run ended in a crash that way. If full braking would leave the cars closer than carrying on, the car carries on.
+
+At junctions each car works out the right of way for itself: a car already inside goes first, then the major road, then left turns yield to oncoming traffic, then the car from the right goes first. For any two movements exactly one car must yield, which a test checks exhaustively. The car with right of way uses a higher braking threshold, so it reacts only if the other is not yielding.
+
+In \emph{warn} mode the car never brakes by itself. A simulated driver brakes at 6\,m/s$^2$ after a log-normal reaction time with a median of 1.25\,s, Green's estimate for unexpected but common events \cite{green}. Warnings allow for that median.
+
+Normal driving uses a cruise controller that slows for turns and the Intelligent Driver Model \cite{idm} for following, based only on perceived cars. The actuator adds 0.1\,s of dead time, a 0.15\,s lag and a braking limit of 8\,m/s$^2$ (varied by $\pm1.5$\,m/s$^2$ between cars in platoons and traffic).
+
+\section{Experimental method}
+\subsection{Arms}
+All arms run the same agent with the same algorithms. Only the information differs.
+\begin{description}
+\item[No avoidance.] Cars never react. This shows which encounters would end in a crash.
+\item[Local sensing only.] The proposal's baseline.
+\item[Local, slows at corners.] Local sensing, but approaching every junction at no more than 6\,m/s. A careful driver without V2V would do something similar, so this arm shows what safety costs in time without communication.
+\item[V2V.] Local sensing and messages.
+\item[Perfect information.] The true state of every car, without delay. Crashes that remain here are beyond any network's help.
+\end{description}
+
+\subsection{Scenarios}
+\textbf{Blind intersection.} Two roads cross between buildings. Car~A drives straight on the major road. Car~B comes from the left or right and goes straight (60\%), left or right (20\% each). In half of the runs B yields correctly; in the other half its driver does not react at all. Arrival offsets are uniform within $\pm3$\,s, so runs include crashes, near misses and safe passes. Speeds vary by $\pm10$\%.
+
+\textbf{Sudden braking.} Five cars follow each other. After 3\,s the first brakes at 7\,m/s$^2$. Each driver sees only the car directly ahead. In some runs the leader merely slows down gently, which should not trigger emergency braking.
+
+\textbf{Traffic grid.} Nine unsignalised junctions, 150\,m apart, with buildings between the streets. Cars enter at random at twelve points and take random routes. Hazards are injected on a schedule fixed by the seed: cars brake hard for no visible reason (0.5 per vehicle-minute), and drivers fail to yield (5\% per junction).
+
+\subsection{Matched trials}
+Every random number is a hash of the seed, its purpose, the cars involved and a counter. Runs with the same seed therefore share initial conditions, sensor noise and packet fate in every arm. For independent losses, a packet lost at 10\% loss is also lost at 30\%. With all packets lost, the V2V arm reproduces the local-only arm exactly, which a test confirms.
+
+\subsection{Metrics}
+\begin{description}
+\item[Collision rate.] Runs with at least one collision divided by all runs; in the grid, collisions per 100 vehicle-km. Parameter sweeps use only the runs in which the matched no-avoidance run crashes, and report the share of these crashes that still happen.
+\item[Warning lead time.] Impact time in the matched no-avoidance run minus the time of the first warning.
+\item[Braking response time.] From hazard onset to the first firm braking request ($\ge2.9$\,m/s$^2$). The hazard begins when the leader brakes, or, at the intersection, 6\,s (the prediction horizon) before the impact in the matched run.
+\item[Minimum distance.] Smallest gap between vehicle outlines.
+\item[Unnecessary braking.] Firm braking in a run whose matched no-avoidance run stays at least 3\,m apart, or in which the leader only slowed gently.
+\item[False warning.] A warning at a moment when the same predictor, given perfect information, sees no conflict.
+\item[Information age.] Time since the state in the newest message was measured, averaged over senders and time.
+\end{description}
+
+\subsection{Calibration}\label{sec:calibration}
+A baseline with poor thresholds would flatter V2V. Both arms were therefore calibrated by the same grid search over 29 threshold pairs, minimising crash rate plus 0.1 times the unnecessary-braking rate. Scores within 0.01 count as tied, and the tied setting closest to the design values (3.0 and 4.5\,m/s$^2$) wins. \CalibrationText
+
+\subsection{Statistics}
+Calibration, pilot and evaluation use disjoint seeds. Hypotheses, factors and sample sizes were committed before the first run on evaluation seeds. Rates carry 95\% Wilson intervals. Paired crash outcomes are compared with the exact McNemar test, grid runs with the Wilcoxon signed-rank test on per-seed crash counts, and $p$-values are Holm-adjusted across E1. Rates per kilometre use a bootstrap over whole runs, because crashes within a run are not independent. E2 to E11 are estimation studies: we report intervals rather than testing every cell.

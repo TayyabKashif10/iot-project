@@ -21,6 +21,7 @@ dependencies = [
   "matplotlib>=3.10",
   "typer>=0.15",
   "psutil>=6",
+  "statsmodels>=0.14",
 ]
 
 [project.optional-dependencies]
