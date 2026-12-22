@@ -9,7 +9,7 @@ simulator, the channel or any other agent; ``tests/test_isolation.py`` checks th
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from v2v.agent.driver import HumanDriver, cruise_accel, follow_accel
 from v2v.agent.messages import HARD_BRAKING, STATUS, Message
@@ -76,6 +76,8 @@ class Agent:
         self.alerted = False
         self.nominal = 0.0
         self.next_decision = -math.inf
+        self.stuck_since: float | None = None            # standoff: both cars stopped, each blocking the other
+        self.creeping = False
         self.held: tuple = (0.0, None, [])               # last command, decision and tracks
 
     def step(self, t: float, own: OwnState, detections, inbox: list[bytes]) -> Output:
@@ -119,13 +121,32 @@ class Agent:
                                                     self.cfg.idm_gap, veh.max_accel, veh.comfort_decel))
             before_line = crossing is None or s < crossing.entry
             decision = self.policy.decide(t, v, nominal, threats, before_line)
-            accel = decision.accel
+            accel = decision.accel = self._break_standoff(t, plan, tracks, decision)
             if self.cfg.response == "warn":
                 accel = self.human.command(t, decision.state >= State.WARN, nominal)
         else:
             accel = nominal
         self.nominal = nominal
         return accel, decision, tracks
+
+    def _break_standoff(self, t: float, plan: EgoPlan, tracks: list, d: Decision) -> float:
+        """Two stopped cars waiting for each other: the one with right of way edges past, slowly.
+
+        If its way is physically blocked it stays put, and the other car tries two seconds later.
+        """
+        th = d.threat
+        if th is None or th.leader or th.track.speed > 2 * self.cfg.creep_speed:
+            self.stuck_since, self.creeping = None, False
+            return d.accel
+        if plan.v < 0.3 and th.track.speed < 0.3 and d.accel <= 0:
+            self.stuck_since = t if self.stuck_since is None else self.stuck_since
+            self.creeping |= t - self.stuck_since >= self.cfg.creep_after + 2.0 * th.must_yield
+        if not self.creeping:
+            return d.accel
+        push = min(1.0, (self.cfg.creep_speed - plan.v) / 0.5)
+        slow = replace(plan, nominal=push, cruise=self.cfg.creep_speed, floor=self.cfg.creep_speed)
+        blocked = any(q.required_decel > 0 for q in self.predictor.assess(slow, tracks, tight=True)[0])
+        return -self.cfg.brake_decel if blocked else push
 
     def _localise(self, own: OwnState, dt: float) -> None:
         """Position along our route: odometry, gently corrected by satellite fixes."""

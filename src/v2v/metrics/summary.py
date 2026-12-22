@@ -29,9 +29,11 @@ def counterfactual(cfg: Config) -> tuple[float, float]:
 
 def summarise(cfg: Config, r: Result) -> dict:
     name, hits = cfg.scenario.name, r.truth.collisions
-    warn = min((w.t for w in r.warnings), default=math.nan)
-    brake = min((t for t, _ in r.brakes), default=math.nan)
-    first = min(r.warnings, key=lambda w: w.t, default=None)
+    # With a scripted hazard, only reactions after it begins are reactions to it.
+    start = r.hazard_t if r.hazard_t is not None else -math.inf
+    warn = min((w.t for w in r.warnings if w.t >= start), default=math.nan)
+    brake = min((t for t, _ in r.brakes if t >= start), default=math.nan)
+    first = min((w for w in r.warnings if w.t >= start), key=lambda w: w.t, default=None)
     row = {
         "seed": cfg.seed, "arm": cfg.arm, "scenario": name, "crashed": bool(hits), "crashes": len(hits),
         "crash_t": hits[0].t if hits else math.nan,

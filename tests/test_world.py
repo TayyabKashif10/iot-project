@@ -92,3 +92,13 @@ def test_traffic_with_distracted_drivers_runs_to_the_end():
     """Drivers switch between distracted and attentive while their computer still holds a warning."""
     r = simulate(cfg("traffic", seed=5001, scenario__duration=40.0, scenario__violation_prob=0.4, scenario__hazard_rate=4.0))
     assert r.duration == pytest.approx(40.0) and r.vehicle_km > 3
+
+
+@pytest.mark.parametrize("arm,seed", [("oracle", 5119), ("v2v", 5022), ("v2v", 5090), ("v2v", 5119)])
+def test_standoffs_are_resolved(arm, seed):
+    """These runs once ended with both cars waiting for each other forever.
+
+    Local-only cars can still stop nose to nose, where only reversing would help; those stay time-outs.
+    """
+    r = simulate(cfg(arm=arm, seed=seed))
+    assert not r.timed_out and not r.truth.collisions

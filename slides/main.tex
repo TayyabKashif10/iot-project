@@ -1,0 +1,25 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{default}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\usepackage{booktabs,amsmath,graphicx,tikz,array}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{navy}{HTML}{1F3F6E}\definecolor{v2v}{HTML}{257DE0}\definecolor{loc}{HTML}{F47230}
+\setbeamercolor{frametitle}{fg=navy}\setbeamercolor{title}{fg=navy}\setbeamercolor{structure}{fg=navy}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\scriptsize\color{gray}\insertframenumber\,/\,\inserttotalframenumber\hspace{1.2em}\vspace{0.6em}}
+\setbeamertemplate{itemize items}[circle]
+\setlength{\leftmargini}{1.2em}
+\input{tier.tex}\input{\results/numbers.tex}
+\input{../report/calibration.tex}
+\newcommand{\val}[1]{\ifcsname v@#1\endcsname\csname v@#1\endcsname\else\textbf{??}\fi}
+\newcommand{\fig}[2][0.98]{\begin{center}\includegraphics[width=#1\linewidth,height=0.58\textheight,keepaspectratio]{\results/figures/#2.pdf}\end{center}\vspace{-0.8em}}
+\title{Vehicle-to-Vehicle Collision Avoidance:\\Design, Implementation and Evaluation in Simulation}
+\author{Tayyab bin Kashif (454166) \and Sabih Ali (464809) \and Nauman Chaudhry (454876)}
+\institute{CS-335 Internet of Things, BESE-14A}\date{}
+\begin{document}
+\begin{frame}\titlepage\end{frame}
+\begin{frame}{Outline}\tableofcontents\end{frame}
+\input{method}
+\input{results}
+\end{document}

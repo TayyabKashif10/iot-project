@@ -9,7 +9,7 @@ Crossing, merging and following are all handled by the same computation.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -81,16 +81,21 @@ class Predictor:
             return None
         return None if span is None else span[0] + h.front_s
 
-    def assess(self, ego: EgoPlan, tracks: list[Track]) -> tuple[list[Threat], tuple[float, float] | None]:
+    def assess(self, ego: EgoPlan, tracks: list[Track], tight: bool = False) -> tuple[list[Threat], tuple[float, float] | None]:
         """Threats, plus (gap, speed) of the nearest car ahead for normal following."""
         go = _ramp1(ego.v, ego.nominal, ego.cruise if ego.nominal > 0 else min(ego.floor, ego.v), self.t)
         gx, gy, gh = self.route.path.body(ego.s + go, ego.length)
         # Everything we could occupy lies along this stretch, so cars that cannot reach it are irrelevant.
         pad = ego.length / 2 + 1.0
         x0, x1, y0, y1 = gx.min() - pad, gx.max() + pad, gy.min() - pad, gy.max() + pad
+        # Tight margins are for creeping past a stopped car, where stopping takes centimetres.
+        c = self.cfg
+        cross, side, cap = (0.4, 0.2, 0.2) if tight else (c.margin_cross, c.margin_lat, c.sigma_cap)
         mine: Crossing | None = self.route.next_crossing(ego.s)
         inside = mine is not None and ego.s > mine.entry
         ahead, cases = [], []
+        if tight:                                 # speed noise is not motion
+            tracks = [replace(tr, speed=0.0, accel=0.0) if tr.speed < 0.5 else tr for tr in tracks]
         for i, tr in enumerate(tracks):
             size = tr.length / 2 + 2.0 + self.cfg.margin_cross + min(self.cfg.sigma_gain * tr.sigma, self.cfg.sigma_cap)
             reach = (tr.speed + max(tr.accel, 0.0)) * self.cfg.horizon + size
@@ -135,13 +140,13 @@ class Predictor:
                 d = self._travel(tr, None)
                 x, y = tr.x + d * math.cos(tr.heading), tr.y + d * math.sin(tr.heading)
                 hd = np.full_like(d, tr.heading)
-            margin = self.cfg.margin_long if along is not None else self.cfg.margin_cross
-            half = tr.length / 2 + margin + min(self.cfg.sigma_gain * tr.sigma, self.cfg.sigma_cap)
+            margin = self.cfg.margin_long if along is not None else cross
+            half = tr.length / 2 + margin + min(self.cfg.sigma_gain * tr.sigma, cap)
             if x.min() - half > x1 or x.max() + half < x0 or y.min() - half > y1 or y.max() + half < y0:
                 continue
             kept.append(case)
             X.append(x); Y.append(y); H.append(hd); HL.append(half)
-            HW.append(tr.width / 2 + self.cfg.margin_lat)
+            HW.append(tr.width / 2 + side)
         cases = kept
         if not cases:
             return [], lead

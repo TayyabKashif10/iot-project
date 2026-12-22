@@ -1,0 +1,189 @@
+\section{Problem and research questions}
+\begin{frame}{Problem}
+\begin{itemize}
+\item On-board sensors (camera, radar, lidar) need a line of sight. A car behind a building, or behind the car in front, is invisible to them.
+\item With V2V, cars broadcast their own state, so a hidden car can be known before it is visible.
+\item V2V and cooperative driving already exist. Our contribution is a controlled comparison:
+\begin{enumerate}
+\item under which conditions does network-assisted driving prevent crashes that independent sensing cannot?
+\item how do communication imperfections limit that benefit?
+\end{enumerate}
+\item Decentralised by design: every car decides for itself, and there is no central controller or roadside unit.
+\end{itemize}\end{frame}
+\begin{frame}{Research questions}\small
+\begin{tabular}{@{}lp{0.86\linewidth}@{}}\toprule
+E0 & Is the simulator trustworthy?\\
+E1 & Does V2V reduce collisions compared with local sensing alone?\\
+E2 & At which speeds, visibility, headways and densities does it matter?\\
+E3--E5 & How much delay and loss, and how low a broadcast rate, can be tolerated?\\
+E6 & When is information too stale to help? Do delay, loss and rate act only through its age?\\
+E7 & What does V2V cost in false warnings and unnecessary braking?\\
+E8 & How does the benefit grow with the share of equipped cars?\\
+E9 & At what position error does shared data stop helping?\\
+E10 & Do the conclusions survive a realistic, congested radio channel?\\
+E11 & How much benefit remains if the car only warns a human?\\\bottomrule
+\end{tabular}\par\medskip
+E0--E7 come from the proposal. E8--E11 extend it. Every hypothesis was committed to version control before the evaluation runs.
+\end{frame}
+
+\section{System design}
+\begin{frame}{Architecture: one car}
+\begin{center}\begin{tikzpicture}[node distance=5mm,every node/.style={font=\footnotesize},b/.style={draw=navy,rounded corners=2pt,minimum height=9mm,align=center,inner xsep=5pt},>={Stealth}]
+\node[b](t){Tracker\\fusion};\node[b,right=of t](p){Predictor\\6\,s roll-out};\node[b,right=of p](o){Policy\\4 states};\node[b,right=12mm of o,draw=gray](a){Brakes,\\engine};\node[b,right=of a,draw=gray](s){SUMO};
+\node[b,left=12mm of t,yshift=7mm,draw=gray](se){Own sensor\\(occlusion)};\node[b,left=12mm of t,yshift=-7mm,draw=gray](ra){Radio\\(bytes)};
+\node[b,below=8mm of o](m){Message\\40 bytes};\node[b,right=12mm of m,draw=gray](c){Channel};\node[right=of c](x){other cars};
+\draw[->](se)--(t);\draw[->](ra)--(t);\draw[->](t)--(p);\draw[->](p)--(o);\draw[->](o)--(a);\draw[->](a)--(s);\draw[->](o)--(m);\draw[->](m)--(c);\draw[->](c)--(x);
+\end{tikzpicture}\end{center}
+\begin{itemize}
+\item Blue outlines: on-board software. Grey: simulated environment.
+\item The agent's interface is one function. In: own instruments, own detections, received bytes. Out: acceleration request, bytes to send.
+\item A test inspects the source code and fails if the agent imports the simulator, the channel or another agent.
+\end{itemize}\end{frame}
+\begin{frame}{Using SUMO without its hidden knowledge}
+\begin{itemize}
+\item SUMO's default drivers know the exact state of all other cars, even behind walls, and yield accordingly. A baseline built on that would not be ``local sensing''.
+\item We use SUMO 1.29.0 for roads, routes and motion only: \texttt{speedMode 96}, no lane changes, no teleporting. Speed is set every 50\,ms (100\,ms in the traffic grid).
+\item A self-check confirms that commanded speeds are followed exactly through junctions and beyond SUMO's own braking limits.
+\item \textbf{Pitfall we hit:} SUMO silently postpones inserting cars that it considers too close. Platoons with short headways had two cars instead of five, and the scenario looked harmless. The runner now aborts if any car is missing.
+\item Braking is limited by our own actuator model: 0.1\,s dead time, 0.15\,s lag, 8\,m/s$^2$ ($\pm1.5$ between cars in platoons and traffic).
+\end{itemize}\end{frame}
+\begin{frame}{Sense: on-board sensor and positioning}\small
+\begin{columns}[T]\begin{column}{0.5\textwidth}
+\textbf{Object sensor}
+\begin{itemize}
+\item 80\,m range, 360$^\circ$, 10\,Hz
+\item noise: 0.2\,m, 0.2\,m/s, 1.5$^\circ$ (1$\sigma$)
+\item rays to the target's centre and corners; hidden if more than 60\% are blocked
+\item blockers: buildings \emph{and} other cars
+\item no vehicle identity, no acceleration
+\item three sightings before a track is used
+\end{itemize}\end{column}\begin{column}{0.46\textwidth}
+\textbf{Satellite positioning}
+\begin{itemize}
+\item bias: Gauss--Markov, 0.5\,m per axis, 60\,s time constant
+\item white noise: 0.1\,m
+\item projected onto the route, combined with odometry
+\end{itemize}
+\textbf{Why it matters:} local detections are relative to the car, so its own position error cancels. V2V compares two absolute positions, so both errors count (E9).
+\end{column}\end{columns}
+\medskip Sensor values are assumptions, and generous to the baseline.
+\end{frame}
+\begin{frame}{Exchange: message format and triggering}\small
+\begin{tabular}{@{}lll@{\hspace{2em}}lll@{}}\toprule
+Field & Size & Resolution & Field & Size & Resolution\\\midrule
+version, type & 2 B & & acceleration & 2 B & 0.01\,m/s$^2$\\
+sequence number & 2 B & & length, width & 4 B & 1\,cm\\
+sender ID & 4 B & & position accuracy & 2 B & 1\,cm\\
+timestamp & 4 B & 1\,ms & turn intent & 1 B & s / l / r / ?\\
+position $x$, $y$ & 8 B & 1\,cm & braking, yielding & 1 B & flags\\
+speed & 2 B & 0.02\,m/s & reserved & 2 B &\\
+heading & 2 B & 0.0125$^\circ$ & checksum (CRC-32) & 4 B &\\\bottomrule
+\end{tabular}
+\begin{itemize}
+\item 40 bytes. Content modelled on the basic safety message; the encoding is ours. Encoded and decoded for real.
+\item Fixed rate (default 10\,Hz, random phase per car), or the ETSI EN 302 637-2 rule: send when heading changed by $>4^\circ$, position by $>4$\,m or speed by $>0.5$\,m/s, every 100\,ms to 1\,s.
+\item Optional immediate alert when braking exceeds 4\,m/s$^2$.
+\end{itemize}\end{frame}
+\begin{frame}{Exchange: channel models}\small
+\textbf{Simple channel (proposal).} Range 300\,m, delay (default 20\,ms), jitter, average loss $p$, independent or bursty.\\
+Bursty: Gilbert--Elliott with mean burst length $B$; $P(\text{good}\to\text{bad})=p/(B(1-p))$, $P(\text{bad}\to\text{good})=1/B$.
+\medskip
+
+\textbf{Physical channel (E10).}
+\begin{itemize}
+\item Line of sight: free-space loss, Nakagami fading, $m=1.05$.
+\item Around corners: VirtualSource11p (Mangel et al., 2011), fitted to measurements at real intersections:
+\[L=3.75+2.94\,i_s+10\log_{10}\!\left[\left(\tfrac{d_t^{0.957}}{(x_tw_r)^{0.81}}\cdot\tfrac{4\pi d_r}{\lambda}\right)^{2.69}\right]\,\text{dB},\quad\sigma=4.1\,\text{dB}\]
+\item 20\,dBm transmit power, 1.75\,dB system loss, received if above $-92$\,dBm (all from the same paper).
+\item Congestion: channel load $G=n\cdot\text{rate}\cdot\text{airtime}$; survival $e^{-2hG}$ with $h=0.3$; access delay grows as $1/(1-G)$. Simplified; $h$ is an assumption.
+\end{itemize}\end{frame}
+\begin{frame}{Track: from detections and packets to one picture}
+\begin{itemize}
+\item \textbf{Local:} nearest-neighbour association; Kalman filter on position and on (speed, acceleration). Acceleration is inferred from speed, so it lags.
+\item \textbf{Remote:} keep the newest message per sender \emph{by timestamp}, so late packets never overwrite newer ones. Extrapolate to now:
+\[\hat s=v\tau+\tfrac12a\tau^2\ (\text{stop at }v=0),\qquad \sigma(\tau)=\sqrt{\sigma_0^2+(\tfrac12\,\sigma_a\tau^2)^2},\ \sigma_a=1.5\,\text{m/s}^2\]
+\item Discard after 3\,s. Compensation can be switched off (E3).
+\item \textbf{Merge} if position, heading and speed agree. Errors may be correlated, so covariance intersection is used; for isotropic errors it keeps the more certain estimate.
+\item Result: position from the sensor, acceleration and intent from the message.
+\item If position error is large, the match fails and one car appears twice: a ``ghost'' (E9).
+\end{itemize}\end{frame}
+\begin{frame}{Predict: roll-outs instead of formulas}
+\begin{enumerate}
+\item Match each tracked car to lanes; list the ways it can continue. A shared turn intent leaves one.
+\item Predict its motion for 6\,s in 0.1\,s steps: constant speed, continued braking, or slowing for its turn.
+\item Roll out our car: as intended, and at 13 levels of constant braking after its response time.
+\item Compute the gap between outlines for every (plan, path, time), enlarged by margins (1\,m following, 2\,m crossing, 0.3\,m sideways) and by position uncertainty.
+\end{enumerate}
+\textbf{Outputs per car:} time to collision; predicted minimum separation; required deceleration $a_\text{req}$, the gentlest level without contact.
+\begin{itemize}
+\item The same computation covers crossing, merging and following.
+\item Queue rule: a braking car $k$ places ahead is treated as stopping short by the length of the cars in between.
+\item No machine learning: every quantity can be checked against closed-form cases.
+\end{itemize}\end{frame}
+\begin{frame}{Act: policy and right of way}\small
+\begin{tabular}{@{}lll@{}}\toprule
+State & Condition & Action\\\midrule
+Normal & $a_\text{req}$ below warning threshold & drive on; never accelerate into a conflict\\
+Warning & $a_\text{req}\ge$ warning threshold & warn\\
+Braking & $a_\text{req}\ge$ braking threshold & brake at $1.1a_\text{req}+0.2$\,m/s$^2$\\
+Emergency & $a_\text{req}\ge5$\,m/s$^2$ (UN R152), or none suffices & full braking\\\bottomrule
+\end{tabular}
+\begin{itemize}
+\item Braking ends only when the conflict is gone. An earlier version released as soon as gentler braking would barely suffice, and one run crashed because of it.
+\item If full braking leaves the cars closer than carrying on, carry on.
+\item \textbf{Right of way}, decided by each car alone: inside the junction first; major road; left turn yields to oncoming; car from the right first. A test checks all movement pairs: exactly one car yields.
+\item The car with priority uses a higher threshold, so it brakes only if the other is not yielding.
+\item \textbf{Warn mode (E11):} the car never brakes. A simulated driver brakes at 6\,m/s$^2$ after a log-normal reaction time, median 1.25\,s (Green, 2000).
+\end{itemize}\end{frame}
+
+\section{Experimental method}
+\begin{frame}{Arms: same software, different information}\small
+\begin{tabular}{@{}lll@{}}\toprule
+Arm & Information & Purpose\\\midrule
+No avoidance & not used & which encounters would crash?\\
+Local sensing only & own sensor & the proposal's baseline\\
+Local, slows at corners & own sensor, max.\ 6\,m/s at junctions & price of safety without V2V\\
+V2V & own sensor and messages & the proposed system\\
+Perfect information & true state of all cars, no delay & limit of any network\\\bottomrule
+\end{tabular}
+\begin{itemize}
+\item \textbf{Matched trials:} each random number is a hash of (seed, purpose, cars, counter). Runs with equal seeds share traffic, sensor noise and packet fate.
+\item With independent losses, packets lost at 10\% loss are a subset of those lost at 30\%.
+\item Check: V2V with 100\% loss reproduces the local-only runs exactly.
+\end{itemize}\end{frame}
+\begin{frame}{Scenarios}\small
+\begin{tabular}{@{}p{0.17\linewidth}p{0.78\linewidth}@{}}\toprule
+Blind intersection & Car A straight on the major road. Car B from the side: 60\% straight, 20\% left, 20\% right. In half of the runs B yields, in half its driver never reacts. Arrival offset uniform in $\pm3$\,s ($\pm0.8$\,s in most sweeps, to observe more critical encounters). Speed $\pm10$\%.\\\midrule
+Sudden braking & Five cars; the first brakes at 7\,m/s$^2$ after 3\,s, and only the second can see it. In E1 and E9 some leaders only slow gently, to test for overreaction. Headways vary by $\pm30$\% between cars.\\\midrule
+Traffic grid & $3\times3$ unsignalised junctions, 150\,m apart, buildings between them. Random arrivals at 12 entries, random routes. Injected hazards: sudden stops (0.5 per vehicle-minute) and failure to yield (5\% per junction).\\\bottomrule
+\end{tabular}\par\medskip
+The following cars choose the headway we set: the IDM time gap is computed so that the initial gap is its steady state. Otherwise cars would open the gap before the test begins.
+\end{frame}
+\begin{frame}{Metrics}\small
+\begin{tabular}{@{}lp{0.72\linewidth}@{}}\toprule
+Collision rate & Runs with a collision / all runs. Grid: collisions per 100 vehicle-km. Sweeps: share of crashes in the matched no-avoidance run that still happen.\\
+Warning lead time & Impact time in the matched no-avoidance run $-$ first warning.\\
+Braking response & Hazard onset to first request $\ge2.9$\,m/s$^2$. Onset: leader brakes; at the intersection, 6\,s before the matched impact.\\
+Minimum distance & Smallest gap between vehicle outlines.\\
+Unnecessary braking & Firm braking although the matched run stays $\ge3$\,m apart, or the leader only slowed gently.\\
+False warning & The same predictor with perfect information sees no conflict at that moment.\\
+Information age & Now minus measurement time of the newest message, averaged.\\\bottomrule
+\end{tabular}\par\medskip
+Collisions are detected from overlapping outlines and cross-checked against SUMO's own detector.
+\end{frame}
+\begin{frame}{Calibration and statistics}\small
+\textbf{Calibration.} Both arms are tuned by the same grid search (29 threshold pairs, 100 seeds each), minimising crash rate $+\,0.1\times$ unnecessary-braking rate. Scores within 0.01 are ties; the tie closest to the design values (3.0, 4.5\,m/s$^2$) wins. \CalibrationText
+\medskip
+
+\textbf{Seeds.} Calibration 0--4999, pilot 5000--9999, evaluation from 10\,000. Hypotheses, factors and sample sizes were committed before the first evaluation run. The pilot led to one change: narrower arrival offsets in the sweeps.
+\medskip
+
+\textbf{Inference.}
+\begin{itemize}
+\item Rates: Wilson 95\% intervals.
+\item Paired crash outcomes: exact McNemar. Grid: Wilcoxon signed-rank on crashes per seed.
+\item Holm correction across the tests of E1. E2--E11 are estimation studies: intervals, no cell-by-cell tests.
+\item Grid rates: bootstrap over whole runs, since crashes within a run are dependent.
+\end{itemize}
+\textbf{Scale.} \val{runs-total} evaluation rows. Each stores its seed, configuration hash and code version.
+\end{frame}

@@ -89,6 +89,8 @@ class PolicyConfig(_Model):
     margin_lat: float = 0.3          # m
     sigma_gain: float = 1.0          # margin added per metre of position std
     sigma_cap: float = 4.0           # m
+    creep_after: float = 3.0         # s of standoff before the car with right of way edges forward
+    creep_speed: float = 2.0         # m/s
     idm_headway: float = 1.2         # s
     idm_gap: float = 2.0             # m
     cautious_speed: float | None = None  # slow to this speed at blind junctions
