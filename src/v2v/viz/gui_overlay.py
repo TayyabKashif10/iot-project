@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import math
+import time
 
 from v2v.sim.runner import Runner
 from v2v.viz.style import STATE, STATE_NAME, rgb
 
 LINK_SECONDS = 0.15         # how long a delivered packet stays visible
+NEAR = 70.0                 # m
+PAINT = ["#ffffff", *STATE[1:]]
 
 
 class Overlay:
     def __init__(self, log: bool = True, show_ranges: bool = True, screenshots: dict[float, str] | None = None,
-                 packets: bool = False):
-        self.packets = packets
+                 packets: bool = False, delay_ms: int = 0):
+        self.packets, self.pause = packets, delay_ms / 1000       # sumo-gui's own delay is not kept under TraCI
+        self.due = 0.0
         self.log, self.show_ranges = log, show_ranges
         self.shots = dict(screenshots or {})
         self.drawn: list[str] = []
@@ -50,6 +54,10 @@ class Overlay:
         self.drawn.append(name)
 
     def __call__(self, run: Runner, t: float, frame: list[dict]) -> None:
+        now = time.perf_counter()
+        if self.due > now:
+            time.sleep(self.due - now)
+        self.due = max(now, self.due) + self.pause
         api = run.backend.api
         if not any(abs(t - w) < 0.3 for w in self.shots):          # moving the view near a screenshot hangs sumo-gui
             self._camera(run, frame)
@@ -65,9 +73,10 @@ class Overlay:
                 print(f"[{e.t:5.2f} s] packet {e.tx} -> {e.rx} {fate}")
         self.read = len(events)
         self.live = [(u, e) for u, e in self.live if u > t]
-        if len(where) <= 12:
-            for k, (_, e) in enumerate(self.live):
-                if e.tx in where and e.rx in where:
+        reach = math.inf if len(where) <= 6 else NEAR              # in traffic, only links between nearby cars
+        for k, (_, e) in enumerate(self.live):
+            if e.tx in where and e.rx in where:
+                if math.dist(where[e.tx], where[e.rx]) < reach:
                     a, b = where[e.tx], where[e.rx]
                     off = 0.6 if e.tx < e.rx else -0.6        # keep the two directions apart
                     n = math.hypot(b[0] - a[0], b[1] - a[1]) or 1
@@ -75,9 +84,9 @@ class Overlay:
                     self._line(api, f"msg{k}", (a[0] + dx, a[1] + dy), (b[0] + dx, b[1] + dy),
                                "#338ced" if e.arrives is not None else "#dc3c3d", 0.25)
         for c in frame:
-            colour = "#5b2d8c" if c["wreck"] else STATE[c["state"]]
+            colour = "#5b2d8c" if c["wreck"] else PAINT[c["state"]]
             api.vehicle.setColor(f"v{c['id']}", (*rgb(colour), 255))
-            if self.show_ranges and len(frame) <= 2:
+            if self.show_ranges and len(frame) <= 2 and not self.shots:
                 ring = [(c["x"] + run.cfg.sensor.range * math.cos(q / 24 * math.pi),
                          c["y"] + run.cfg.sensor.range * math.sin(q / 24 * math.pi)) for q in range(49)]
                 api.polygon.add(f"range{c['id']}", ring, (*rgb("#8c8c8c"), 160), False, "sensor", 190, 0.2)

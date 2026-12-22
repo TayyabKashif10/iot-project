@@ -50,7 +50,7 @@ def report(res) -> None:
 def demo(scenario: str = typer.Argument(help="intersection, braking or traffic"),
          arm: str = typer.Option("v2v", help="none, local, v2v or oracle"),
          seed: int = typer.Option(None, help="traffic seed; same seed = same situation in every arm"),
-         delay: int = typer.Option(80, help="ms per simulation step shown on screen; higher is slower"),
+         delay: int = typer.Option(75, help="ms per simulation step shown on screen; higher is slower"),
          log: bool = typer.Option(True, help="print what each car decides and why"),
          packets: bool = typer.Option(False, help="also print every packet"),
          gui: bool = typer.Option(True, help="open sumo-gui (off: text only)"),
@@ -61,9 +61,9 @@ def demo(scenario: str = typer.Argument(help="intersection, braking or traffic")
     from v2v.viz.gui_overlay import Overlay
     cfg = demo_config(scenario, arm, seed, set_)
     shots = {float(s.split(":", 1)[0]): s.split(":", 1)[1] for s in screenshot or []}
-    overlay = Overlay(log=log, packets=packets, screenshots=shots)
+    overlay = Overlay(log=log, packets=packets, screenshots=shots, delay_ms=delay)
     typer.echo(f"{scenario}, arm {arm}, seed {cfg.seed}. " + (
-        "Car colours: grey cruising, yellow warning, orange braking, red emergency, purple crashed. "
+        "Car colours: white cruising, yellow warning, orange braking, red emergency, purple crashed. "
         "Blue lines are delivered packets, red lines lost ones.\n" if gui else "\n"))
     report(simulate(cfg, gui=True, observer=overlay, delay_ms=delay) if gui
            else simulate(cfg, observer=lambda run, t, f: [overlay._report(t, c) for c in f]))

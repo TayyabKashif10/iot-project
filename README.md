@@ -29,7 +29,7 @@ v2v demo intersection --set radio.loss=0.9 --set radio.delay=0.5 --packets
 v2v compare intersection             # side-by-side video in results/videos/
 ```
 
-Blue lines are delivered packets, red lines are lost ones. Cars are grey (cruising), yellow (warning), orange
+Blue lines are delivered packets, red lines are lost ones (in the grid, only between cars close to each other). Cars are white (cruising), yellow (warning), orange
 (braking), red (emergency braking) or purple (crashed). The terminal explains each decision. The demo seeds were
 picked to show the difference clearly; the experiments give the actual rates.
 
