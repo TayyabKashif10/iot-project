@@ -18,3 +18,8 @@ build/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+results/smoke/
+results/quick/
+results/videos/
+report/tier.tex
+slides/tier.tex
