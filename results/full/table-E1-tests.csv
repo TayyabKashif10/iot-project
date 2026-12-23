@@ -2,8 +2,8 @@ scenario,first,second,only_first,only_second,p,p_holm
 intersection,local,v2v,77,0,1.323e-23,9.264e-23
 intersection,v2v,oracle,0,0,1,1
 intersection,cautious,v2v,25,0,5.96e-08,3.576e-07
-braking,local,v2v,154,0,8.758e-47,7.006e-46
+braking,local,v2v,150,0,1.401e-45,1.121e-44
 braking,v2v,oracle,1,2,1,1
-traffic,local,v2v,32,1,2.328e-07,1.164e-06
-traffic,v2v,oracle,4,1,0.4027,1
-traffic,cautious,v2v,6,5,0.6979,1
+traffic,local,v2v,27,1,1.806e-06,9.031e-06
+traffic,v2v,oracle,5,1,0.2746,0.9802
+traffic,cautious,v2v,9,4,0.245,0.9802

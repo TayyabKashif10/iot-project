@@ -39,9 +39,9 @@ Full evaluation, 65,950 rows, seeds never used for tuning. Brackets are 95% conf
 
 | | Local sensing only | V2V | Perfect information |
 |---|---|---|---|
-| Blind intersection, runs with a crash | 12.8% (10.4 to 15.7) | 0% (0 to 0.6) | 0% (0 to 0.6) |
-| Sudden braking at 0.4 s headway, runs with a crash | 79.5% (73.4 to 84.5) | 2.5% (1.1 to 5.7) | 3.0% (1.4 to 6.4) |
-| Traffic grid, crashes per 100 vehicle-km | 11.2 (8.8 to 13.8) | 0.9 (0.3 to 1.6) | 0.4 (0 to 1.0) |
+| Blind intersection, runs with a crash | 12.8% (10.4 to 15.7) | 0.0% (0.0 to 0.6) | 0.0% (0.0 to 0.6) |
+| Sudden braking at 0.4 s headway, runs with a crash | 77.5% (71.2 to 82.7) | 2.5% (1.1 to 5.7) | 3.0% (1.4 to 6.4) |
+| Traffic grid, crashes per 100 vehicle-km | 10.05 (7.30 to 13.03) | 1.04 (0.30 to 1.92) | 0.44 (0.00 to 1.00) |
 
 - V2V adds nothing where cars see each other in time (buildings 20 m from the road, headway of 0.8 s or more).
 - Hidden but predictable cars: 0.75 s of delay or 80% independent loss is tolerable, if messages carry timestamps.

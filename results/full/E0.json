@@ -80,7 +80,7 @@
    "arm": "local",
    "dt": 0.1,
    "n": 60,
-   "crashes": 31,
+   "crashes": 28,
    "same_outcome": 0.8
   },
   {
@@ -88,15 +88,15 @@
    "arm": "local",
    "dt": 0.05,
    "n": 60,
-   "crashes": 42,
-   "same_outcome": 0.95
+   "crashes": 41,
+   "same_outcome": 0.8833333333333333
   },
   {
    "scenario": "braking",
    "arm": "local",
    "dt": 0.025,
    "n": 60,
-   "crashes": 41,
+   "crashes": 36,
    "same_outcome": 1.0
   },
   {

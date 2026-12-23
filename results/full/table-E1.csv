@@ -1,14 +1,14 @@
 scenario,arm,runs,crash,lo,hi,impact,lead,response,distance,lost,false,needless
-intersection,Perfect information,600,0,4.337e-17,0.6362,,3.567,3.395,8.279,1.835,7.062,14.69
-intersection,V2V,600,0,4.337e-17,0.6362,,3.631,3.397,8.312,2.041,7.345,14.69
-intersection,"Local, slows at corners",600,4.167,2.838,6.079,6.399,0.7355,3.224,4.297,8.245,92.09,100
-intersection,Local sensing only,600,12.83,10.39,15.75,15.57,0.9636,4.485,9.406,1.547,15.82,20.62
+intersection,Perfect information,600,0,4.337e-17,0.6362,,3.567,3.394,8.279,1.795,7.062,14.69
+intersection,V2V,600,0,4.337e-17,0.6362,,3.631,3.396,8.315,2.04,7.345,14.69
+intersection,"Local, slows at corners",600,4.167,2.838,6.079,6.439,0.7355,3.224,4.326,8.275,92.09,100
+intersection,Local sensing only,600,12.83,10.39,15.75,15.55,0.9636,4.49,9.496,1.543,15.82,21.19
 intersection,No avoidance,600,19,16.06,22.33,16.41,,,9.368,1.06,0,0
 braking,Perfect information,200,3,1.382,6.389,1.745,0.3051,0.25,2.855,24.54,100,3.03
 braking,V2V,200,2.5,1.072,5.718,2.841,0.2069,0.2937,2.929,24.23,100,51.52
-braking,Local sensing only,200,79.5,73.37,84.51,5.467,0.05958,0.4596,5.737,19.48,100,81.82
+braking,Local sensing only,200,77.5,71.23,82.74,5.267,0.1021,0.4398,5.394,20.39,100,100
 braking,No avoidance,200,100,98.12,100,16.83,,,,18.86,0,0
-traffic,Perfect information,40,0.4403,0,0.9945,10.47,,,0.5909,271.8,,
-traffic,V2V,40,0.891,0.2954,1.617,10.22,,,0.4804,287.1,,
-traffic,"Local, slows at corners",40,2.116,0.6672,3.909,8.016,,,0.7856,518.4,,
-traffic,Local sensing only,40,11.22,8.821,13.75,16.01,,,0.3883,307.8,,
+traffic,Perfect information,40,0.4407,0,0.9958,10.47,,,0.6019,273,,
+traffic,V2V,40,1.041,0.2989,1.922,10.17,,,0.4748,289,,
+traffic,"Local, slows at corners",40,2.294,0.9007,4.108,5.813,,,0.7313,520.5,,
+traffic,Local sensing only,40,10.05,7.295,13.03,15.98,,,0.3537,302.3,,

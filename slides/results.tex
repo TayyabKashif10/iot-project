@@ -60,7 +60,7 @@ Grid & local vs.\ V2V & \val{e1-test-traffic-local-v2v-a} & \val{e1-test-traffic
 \begin{frame}{E1: Details behind the averages}\small
 \begin{itemize}
 \item \textbf{Which encounters does local sensing lose?} Critical encounters with an inattentive driver: \val{e1-crash-local-inattentive}\% still crash. Both cooperative: \val{e1-crash-local-yielding}\%. V2V: none of \val{e1-intersection-v2v-real-n}.
-\item \textbf{Platoon:} response time falls from \val{e1-braking-local-response} to \val{e1-braking-v2v-response}\,s. The gain of about 0.2\,s decides the outcome at 0.4\,s headway.
+\item \textbf{Platoon:} response time falls from \val{e1-braking-local-response} to \val{e1-braking-v2v-response}\,s. The gain of about 0.15\,s decides the outcome at 0.4\,s headway.
 \item \textbf{Slowing to 6\,m/s at junctions} (no V2V):
 \begin{itemize}
 \item \val{e1-new-cautious} of its \val{e1-intersection-cautious-k} crashes are new: slowing changes the arrival time, and the car meets an inattentive driver it would have missed;
@@ -123,7 +123,7 @@ Sudden braking, independent & \val{e4-braking-40.0} & \val{e4-braking-80.0} & --
 \item At 80\% loss and 10\,Hz, two packets per second still arrive. Extrapolation bridges short gaps.
 \item A gap must cover the few seconds between the first useful warning and the last moment to brake.
 \item At 98\% the order reverses: bursts leave long good periods, independent losses do not.
-\item At 100\% loss V2V falls back to local sensing. With equal thresholds the runs are identical (tested).
+\item At 100\% loss V2V falls back to local sensing. The runs are then identical (tested).
 \end{itemize}\end{frame}
 \begin{frame}{E5: Broadcast rate}
 \fig{E5}
@@ -153,7 +153,7 @@ Sudden braking, independent & \val{e4-braking-40.0} & \val{e4-braking-80.0} & --
 \fig{E7}
 \hypo{fewer unnecessary interventions at any crash rate; no threshold brings local sensing to V2V's level.}{confirmed for braking; for warnings it depends on the threshold.}
 \footnotesize\begin{itemize}
-\item 500 seeds per threshold, 1--7\,m/s$^2$. Local sensing stays at \val{e7-local-crash-1}--\val{e7-local-crash-7}\% of crashes: it lacks information, not eagerness.
+\item 500 seeds per threshold, 1--7\,m/s$^2$. With local sensing \val{e7-local-crash-4}\% of crashes still happen, whatever the threshold: it lacks information, not eagerness.
 \item Below 3\,m/s$^2$ V2V gives \emph{more} false warnings (\val{e7-v2v-false-1}\% against \val{e7-local-false-1}\% at 1\,m/s$^2$): it hears many distant cars. At 3\,m/s$^2$: \val{e7-v2v-false-3}\% against \val{e7-local-false-3}\%.
 \end{itemize}\end{frame}
 \begin{frame}{E8: Adoption}
@@ -169,7 +169,7 @@ Sudden braking, independent & \val{e4-braking-40.0} & \val{e4-braking-80.0} & --
 \hypo{a couple of metres are absorbed; then unnecessary braking rises, then crashes; overstated accuracy is worse.}{partly refuted.}
 \footnotesize\begin{itemize}
 \item Crashes appear at 1\,m already (\val{e9-crash-honest-1.0}\%, \val{e9-crash-honest-1.0-ci}) and rise \emph{before} unnecessary braking. The relative error of two cars is $\sqrt2\,\sigma$; the margin is 2\,m.
-\item Overstated accuracy: worse at every error from 1\,m, but intervals overlap, so only suggestive.
+\item Overstated accuracy: as bad or worse at every error from 1\,m, but intervals overlap, so only suggestive.
 \item At 12\,m V2V still has fewer crashes than local sensing (\val{e9-crash-honest-12.0}\% and \val{e9-crash-local-12.0}\%), with more than twice the unnecessary braking.
 \end{itemize}\end{frame}
 \begin{frame}{E10: Realistic radio}
@@ -224,8 +224,9 @@ Each would have produced plausible but wrong results.
 \item \textbf{Standoff.} Two polite cars waited forever, even with perfect information. Now a creep rule, with regression tests on the affected seeds.
 \item \textbf{Lead time.} Warnings before the leader braked were counted as reactions to it. Now only later reactions count.
 \item \textbf{Uninformative sweeps.} In the pilot most encounters were harmless, so the sweeps had little power. Arrival offsets were narrowed before the freeze.
+\item \textbf{Hidden memory.} A map-matching cache let a run depend slightly on earlier runs. Found when a repeated experiment did not match exactly, \emph{after} the first full evaluation.
 \end{enumerate}
-All were fixed before the evaluation seeds were run. The freeze is tagged in version control.
+Items 1--5 were fixed before any evaluation run; the freeze is tagged in version control. After item 6, calibration and all experiments were repeated with the same hypotheses, seeds and sample sizes. The conclusions did not change.
 \end{frame}
 \begin{frame}[fragile]{Verification and reproduction}\small
 \begin{itemize}
