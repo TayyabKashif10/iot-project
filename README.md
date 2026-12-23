@@ -20,6 +20,8 @@ the documents need `pdflatex`.
 
 ## Watch it work
 
+Double-click `start.bat` (or run `v2v menu`) to choose a demo in a small window. The same from the command line:
+
 ```
 v2v demo intersection                # blind junction, cars talk: hears the hidden car and stops
 v2v demo intersection --arm local    # same seed, no radio: crash

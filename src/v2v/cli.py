@@ -1,4 +1,4 @@
-"""Command line: ``v2v demo``, ``v2v compare``, ``v2v experiment``."""
+"""Command line: ``v2v menu``, ``v2v demo``, ``v2v compare``, ``v2v experiment``."""
 
 from __future__ import annotations
 
@@ -95,6 +95,13 @@ def experiment(name: str = typer.Argument(help="E1 to E11, or all"),
         raise typer.BadParameter(f"choose from {', '.join(available())} and tiers {', '.join(TIERS)}")
     for e in available() if name == "all" else [name]:
         run_experiment(e, tier, workers)
+
+
+@app.command()
+def menu():
+    """Choose a demo in a small window instead of typing options."""
+    from v2v.viz.launcher import main
+    main()
 
 
 if __name__ == "__main__":
