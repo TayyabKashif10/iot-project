@@ -4,7 +4,7 @@
 \item Cars with on-board sensors can only react to what they can see.
 \item A car behind a building, or several cars ahead in a line, stays hidden until it may be too late to brake.
 \item With vehicle-to-vehicle (V2V) communication, cars broadcast their own state, so hidden cars become known earlier.
-\item We built a decentralised V2V collision-avoidance system in simulation and measured its benefit over local sensing.
+\item We built an IoT system for this in simulation, with all computing at the edge, inside the cars, and measured its benefit over local sensing.
 \end{itemize}
 \end{frame}
 
@@ -18,28 +18,80 @@
 \end{enumerate}
 \end{frame}
 
-\section{System}
-\begin{frame}{System overview}
-\begin{center}\begin{tikzpicture}[node distance=5mm,every node/.style={font=\footnotesize},b/.style={draw=navy,rounded corners=2pt,minimum height=9mm,align=center,inner xsep=5pt},>={Stealth}]
-\node[b](t){Tracker\\fusion};\node[b,right=of t](p){Predictor\\roll-out};\node[b,right=of p](o){Policy\\4 states};\node[b,right=12mm of o,draw=gray](a){Brakes,\\engine};\node[b,right=of a,draw=gray](s){SUMO};
-\node[b,left=12mm of t,yshift=7mm,draw=gray](se){Own sensor\\(occlusion)};\node[b,left=12mm of t,yshift=-7mm,draw=gray](ra){Radio\\(bytes)};
-\node[b,below=8mm of o](m){Status\\message};\node[b,right=12mm of m,draw=gray](c){Channel};\node[right=of c](x){other cars};
-\draw[->](se)--(t);\draw[->](ra)--(t);\draw[->](t)--(p);\draw[->](p)--(o);\draw[->](o)--(a);\draw[->](a)--(s);\draw[->](o)--(m);\draw[->](m)--(c);\draw[->](c)--(x);
+\section{IoT system}
+\begin{frame}{IoT architecture: every car is an edge node}
+\begin{center}\begin{tikzpicture}[every node/.style={font=\footnotesize},b/.style={draw=navy,rounded corners=2pt,minimum height=8mm,minimum width=19mm,align=center},>={Stealth}]
+\node[b](s) at (0,0.65){Sensors};\node[b](r) at (0,-0.65){Radio};
+\node[b](f) at (2.9,0){Fuse};\node[b](p) at (5.3,0){Predict};\node[b](d) at (7.7,0){Decide};\node[b](a) at (10.3,0.65){Brakes};
+\draw[->](s)--(f);\draw[->](r)--(f);\draw[->](f)--(p);\draw[->](p)--(d);\draw[->](d)--(a);
+\draw[->](d.south)|-(r.east|-0,-0.85);
+\draw[draw=navy,dashed,rounded corners](-1.4,-1.35) rectangle (11.7,1.75);
+\node[anchor=north west,text=navy] at (-1.3,1.7){\textbf{Edge node: one car}};
+\node[b,draw=v2v](o) at (0,-2.4){Other cars};\draw[<->,draw=v2v,thick](r)--node[right]{V2V broadcast}(o);
 \end{tikzpicture}\end{center}
 \begin{itemize}
-\item Every car runs the same software and decides for itself; there is no central controller.
-\item The software sees only what a real car would have: its own sensor and the messages it receives.
-\item The SUMO traffic simulator provides roads and vehicle motion.
+\item All computing happens at the edge: sensing, fusion, prediction and braking decisions run inside each car.
+\item No cloud, server or roadside unit is involved, so safety does not depend on an internet connection.
+\item If the network fails, the car continues with its own sensors.
 \end{itemize}
 \end{frame}
 
-\begin{frame}{How each car works}
-\begin{description}[Exchange]\setlength{\itemsep}{0.9em}
-\item[Sense] Detect nearby cars with an on-board sensor whose view is blocked by buildings and other cars.
-\item[Exchange] Broadcast position, speed, heading, acceleration, braking and turn intent ten times per second.
-\item[Predict] Combine detections and messages, bring them up to date, and project all cars a few seconds ahead to find conflicts.
-\item[Act] Warn, brake or brake fully, depending on how hard the car must brake to avoid contact. Ordinary right-of-way rules decide who yields.
+\begin{frame}{Sensing: what each car measures}
+\begin{center}\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lll@{}}\toprule
+Source & What is sensed & Used for\\\midrule
+Satellite positioning & own position & sharing location with others\\
+Vehicle instruments & own speed, heading, acceleration & sharing state, planning braking\\
+Object sensor & position, speed, heading of visible cars & detecting nearby cars\\\bottomrule
+\end{tabular}\end{center}
+\begin{itemize}
+\item The object sensor covers 80\,m around the car and updates 10 times per second.
+\item Buildings and other cars block its view; this is the gap that V2V fills.
+\item Positioning and object detections include measurement error.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Sharing: what each car broadcasts}
+\begin{center}\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}ll@{}}\toprule
+Data in each message & Why it is shared\\\midrule
+Sender ID, sequence number, timestamp & identify the car and the age of the data\\
+Position and its accuracy, vehicle size & locate the car, even when hidden\\
+Speed, heading, acceleration & predict where it is going\\
+Braking status, turn intent, yielding & reveal what a sensor cannot see\\
+Checksum & reject corrupted messages\\\bottomrule
+\end{tabular}\end{center}
+\begin{itemize}
+\item Each message is a compact 40-byte binary packet.
+\item Only processed state is shared; raw sensor data stays in the car.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Network: how the cars communicate}
+\begin{center}\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}ll@{}}\toprule
+Topology & ad hoc, direct car to car, single hop\\
+Communication & broadcast to all cars in range, without connections or acknowledgements\\
+Radio & 5.9\,GHz vehicular band, 6\,Mbit/s\\
+Range & 300\,m in the basic model; set by signal strength in the realistic model\\
+Message rate & 10 per second, or only when motion changes (ETSI rule)\\
+Latency & 20\,ms by default\\\bottomrule
+\end{tabular}\end{center}
+\begin{itemize}
+\item We vary delay, packet loss, message rate and channel congestion to find what the system tolerates.
+\item The network is simulated, including signal loss around buildings.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Edge processing: from data to action}
+\begin{description}[Predict]\setlength{\itemsep}{0.9em}
+\item[Fuse] Bring received messages up to date and combine them with the car's own detections.
+\item[Predict] Project all known cars a few seconds ahead to find conflicts.
+\item[Decide] Compute how hard the car must brake to avoid contact. Right-of-way rules decide who yields.
+\item[Act] Warn, brake or brake fully.
 \end{description}
+\medskip
+Each car repeats this cycle continuously and independently. The SUMO traffic simulator provides the roads and vehicle motion.
 \end{frame}
 
 \section{Evaluation method}
