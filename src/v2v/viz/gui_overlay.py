@@ -83,9 +83,11 @@ class Overlay:
                     dx, dy = -(b[1] - a[1]) / n * off, (b[0] - a[0]) / n * off
                     self._line(api, f"msg{k}", (a[0] + dx, a[1] + dy), (b[0] + dx, b[1] + dy),
                                "#338ced" if e.arrives is not None else "#dc3c3d", 0.25)
+        present = set(run.backend.present())                       # a cleared wreck is still in this frame
         for c in frame:
             colour = "#5b2d8c" if c["wreck"] else PAINT[c["state"]]
-            api.vehicle.setColor(f"v{c['id']}", (*rgb(colour), 255))
+            if f"v{c['id']}" in present:
+                api.vehicle.setColor(f"v{c['id']}", (*rgb(colour), 255))
             if self.show_ranges and len(frame) <= 2 and not self.shots:
                 ring = [(c["x"] + run.cfg.sensor.range * math.cos(q / 24 * math.pi),
                          c["y"] + run.cfg.sensor.range * math.sin(q / 24 * math.pi)) for q in range(49)]
