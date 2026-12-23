@@ -11,15 +11,13 @@
 \setbeamertemplate{itemize items}[circle]
 \setlength{\leftmargini}{1.2em}
 \input{tier.tex}\input{\results/numbers.tex}
-\input{../report/calibration.tex}
 \newcommand{\val}[1]{\ifcsname v@#1\endcsname\csname v@#1\endcsname\else\textbf{??}\fi}
-\newcommand{\fig}[2][0.98]{\begin{center}\includegraphics[width=#1\linewidth,height=0.53\textheight,keepaspectratio]{\results/figures/#2.pdf}\end{center}\vspace{-0.8em}}
+\newcommand{\fig}[2][0.53]{\begin{center}\includegraphics[width=0.98\linewidth,height=#1\textheight,keepaspectratio]{\results/figures/#2.pdf}\end{center}\vspace{-0.8em}}
 \title{Vehicle-to-Vehicle Collision Avoidance:\\Design, Implementation and Evaluation in Simulation}
 \author{Tayyab bin Kashif (454166) \and Sabih Ali (464809) \and Nauman Chaudhry (454876)}
 \institute{CS-335 Internet of Things, BESE-14A}\date{}
 \begin{document}
 \begin{frame}\titlepage\end{frame}
-\begin{frame}{Outline}\tableofcontents\end{frame}
 \input{method}
 \input{results}
 \end{document}
