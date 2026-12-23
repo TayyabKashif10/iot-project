@@ -102,3 +102,17 @@ def test_standoffs_are_resolved(arm, seed):
     """
     r = simulate(cfg(arm=arm, seed=seed))
     assert not r.timed_out and not r.truth.collisions
+
+
+def test_results_do_not_depend_on_earlier_runs():
+    """Lookups cached by one run must not change the next: every answer is a function of its cell alone."""
+    from v2v.roadmap import RoadMap
+    from v2v.sim.network import build_network
+    net = build_network(build_scene(cfg()).spec)
+    g = np.random.default_rng(0)
+    asks = [(x, y, h) for x, y in g.uniform(-9, 9, (4000, 2)) for h in [g.uniform(-3.2, 3.2)]]
+    look = lambda m, q: [(h.edge, h.movement and h.movement.to_edge, h.in_junction, h.front_s) for h in m.hypotheses(*q, 4.8)]
+    a, b = RoadMap(net), RoadMap(net)
+    first = [look(a, q) for q in asks]
+    second = [look(b, q) for q in reversed(asks)][::-1]
+    assert first == second

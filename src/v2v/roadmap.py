@@ -190,7 +190,8 @@ class RoadMap:
         key = (round(fx * 2), round(fy * 2), round(heading * 12), turn)
         lanes = self._hyp_cache.get(key)
         if lanes is None:
-            lanes = self._match(fx, fy, heading, turn, tolerance)
+            # Match the centre of the cell, not this car: otherwise the first visitor would decide for all later runs.
+            lanes = self._match(key[0] / 2, key[1] / 2, key[2] / 12, turn, tolerance)
             if len(self._hyp_cache) > 200_000:
                 self._hyp_cache.clear()
             self._hyp_cache[key] = lanes
