@@ -232,7 +232,7 @@ class Analysis:
             for sb in grids["local"].columns:
                 for k in ("local", "v2v"):
                     self.note(f"e2-{k}-{sp:g}-{sb:g}", grids[k].loc[sp, sb], "{:.0f}")
-        self.note("e2-visibility-n", int(df.groupby(["variant", "scenario.speed", "scenario.setback"]).size().min()))
+        self.note("e2-visibility-n", df.groupby(["variant", "scenario.speed", "scenario.setback"]).size().min(), "{:.0f}")
         self.save(fig, "E2-visibility")
 
         h, d = self.data("E2", "headway"), self.data("E2", "density")
@@ -243,7 +243,7 @@ class Analysis:
             a.set(title=f"Platoon, {sp:g} m/s", xlabel="Headway (s)"); self.percent(a, "Runs with a crash (%)" if a is ax[0] else "")
         for arm in ("local", "v2v"):
             g = d[d.variant == arm]
-            q = [(f, *ratio_bootstrap(k.crashes, k.vehicle_km / 100)) for f, k in g.groupby("scenario.flow")]
+            q = [(f, *ratio_bootstrap(k.crashes, k.vehicle_km / 100)) for f, k in (g.groupby("scenario.flow") if len(g) else ())]
             if q:
                 x, p, lo, hi = map(np.array, zip(*q))
                 ax[3].fill_between(x, lo, hi, color=ARM[arm], alpha=0.12, lw=0)
@@ -387,7 +387,7 @@ class Analysis:
         ax[0].set(xlabel="Safe passes with unnecessary braking (%)", title="Safety against comfort"); self.percent(ax[0]); ax[0].set_xlim(-1, None)
        
         ax[1].set(xlabel="Braking threshold (m/s²)", ylabel="Warnings that were false (%)", title="False warnings"); ax[1].set_ylim(0, None)
-        self.note("e7-safe-n", int(d[d.safe.astype(bool)].groupby(["variant", "threshold"]).size().min()))
+        self.note("e7-safe-n", d[d.safe.astype(bool)].groupby(["variant", "threshold"]).size().min(), "{:.0f}")
         self.save(fig, "E7")
 
     # -- E8 -----------------------------------------------------------------------
@@ -400,7 +400,7 @@ class Analysis:
         ax[0].plot(x, top - (top - bottom) * (x / 100) ** 2, color=MUTED, lw=1.5, ls=(0, (5, 3)), label="If both cars must have V2V")
         ax[0].set(xlabel="Cars with V2V (%)", title="Blind intersection"); self.percent(ax[0])
         t = self.data("E8", "traffic")
-        q = [(100 * a, *ratio_bootstrap(g.crashes, g.vehicle_km / 100)) for a, g in t.groupby("adoption")]
+        q = [(100 * a, *ratio_bootstrap(g.crashes, g.vehicle_km / 100)) for a, g in (t.groupby("adoption") if len(t) else ())]
         if q:
             x, p, lo, hi = map(np.array, zip(*q))
             ax[1].fill_between(x, lo, hi, color=ARM["v2v"], alpha=0.12, lw=0); ax[1].plot(x, p, "o-", color=ARM["v2v"], ms=5.5, mec="white")
