@@ -1,137 +1,143 @@
 % Numbers come from results/<tier>/numbers.tex; wording reflects the full tier.
-\newcommand{\hypo}[2]{{\small\textbf{Hypothesis:} #1\par\textbf{Outcome:} #2\par}}
+\newcommand{\obj}[2]{Objective #1: #2}
 \section{Results}
-\begin{frame}{E0: Is the simulator trustworthy?}
-\fig{E0}
-\footnotesize\begin{itemize}
-\item Stopping distance within \val{e0-stop}\% of $0.25v+v^2/2a$. TraCI and libsumo trajectories differ by \val{e0-gap}\,m.
-\item \val{e0-window-n} straight crossings: \val{e0-window-wrong} differ from the crash window computed by hand.
-\item Collisions in \val{e0-runs} runs: ours \val{e0-ours}, SUMO \val{e0-sumo}, common \val{e0-both}.
-\item 50\,ms steps: at least \val{e0-same}\% of outcomes equal those at 25\,ms. At 100\,ms (used in the grid) local sensing crashes \emph{less} in sudden braking, so the grid may understate its crash rate.
-\end{itemize}\end{frame}
-\begin{frame}{E1: Does V2V reduce collisions?}
+\begin{frame}{\obj{1}{Does V2V prevent crashes?}}
 \fig{E1}
-\hypo{yes at the intersection; by less in sudden braking; perfect information avoids nearly all.}{confirmed, except that the effect in sudden braking is not smaller.}
-\footnotesize 600 seeds (intersection), 200 (braking, 25\,m/s, 0.4\,s headway), 40 $\times$ 60\,s (grid). 95\% intervals.
-\end{frame}
-\begin{frame}{E1: Numbers, tests and side effects}\footnotesize\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}llrrrrr@{}}\toprule
-Scenario & Arm & Crash (95\% CI) & Lead, s & Response, s & Unnec., \% & $p$ vs.\ V2V\\\midrule
-Intersection & Local sensing only & \val{e1-intersection-local} (\val{e1-intersection-local-ci}) & \val{e1-intersection-local-lead} & \val{e1-intersection-local-response} & \val{e1-intersection-local-needless} & \val{e1-test-intersection-local-v2v}\\
- & Local, slows at corners & \val{e1-intersection-cautious} (\val{e1-intersection-cautious-ci}) & \val{e1-intersection-cautious-lead} & \val{e1-intersection-cautious-response} & -- & \val{e1-test-intersection-cautious-v2v}\\
- & V2V & \val{e1-intersection-v2v} (\val{e1-intersection-v2v-ci}) & \val{e1-intersection-v2v-lead} & \val{e1-intersection-v2v-response} & \val{e1-intersection-v2v-needless} & --\\
- & Perfect information & \val{e1-intersection-oracle} (\val{e1-intersection-oracle-ci}) & \val{e1-intersection-oracle-lead} & \val{e1-intersection-oracle-response} & \val{e1-intersection-oracle-needless} & \val{e1-test-intersection-v2v-oracle}\\
-\midrule
-Braking & Local sensing only & \val{e1-braking-local} (\val{e1-braking-local-ci}) & \val{e1-braking-local-lead} & \val{e1-braking-local-response} & \val{e1-braking-local-needless} & \val{e1-test-braking-local-v2v}\\
- & V2V & \val{e1-braking-v2v} (\val{e1-braking-v2v-ci}) & \val{e1-braking-v2v-lead} & \val{e1-braking-v2v-response} & \val{e1-braking-v2v-needless} & --\\
- & Perfect information & \val{e1-braking-oracle} (\val{e1-braking-oracle-ci}) & \val{e1-braking-oracle-lead} & \val{e1-braking-oracle-response} & \val{e1-braking-oracle-needless} & \val{e1-test-braking-v2v-oracle}\\
-\midrule
-Grid & Local sensing only & \val{e1-traffic-local} (\val{e1-traffic-local-ci}) & -- & -- & -- & \val{e1-test-traffic-local-v2v}\\
- & Local, slows at corners & \val{e1-traffic-cautious} (\val{e1-traffic-cautious-ci}) & -- & -- & -- & \val{e1-test-traffic-cautious-v2v}\\
- & V2V & \val{e1-traffic-v2v} (\val{e1-traffic-v2v-ci}) & -- & -- & -- & --\\
- & Perfect information & \val{e1-traffic-oracle} (\val{e1-traffic-oracle-ci}) & -- & -- & -- & \val{e1-test-traffic-v2v-oracle}\\
-\bottomrule\end{tabular}\par\smallskip\scriptsize
-Crash: \% of runs; grid: per 100 vehicle-km. $p$: paired tests, Holm-corrected. Unnec.: safe runs with firm braking.
-\footnotesize\begin{itemize}
-\item No detected difference from perfect information is not proof of equality; the grid has few crashes (\val{e1-traffic-v2v-k} and \val{e1-traffic-oracle-k}).
-\item Slowing at corners in the grid costs \val{e1-traffic-cautious-lost}\,s per run instead of \val{e1-traffic-v2v-lost}\,s with V2V.
-\item \textbf{Weakness:} when a platoon leader only slows gently, V2V still brakes firmly in \val{e1-braking-v2v-needless}\% of runs.
-\end{itemize}\end{frame}
-\begin{frame}{E2: When does it matter?}
-\fig[0.48]{E2-visibility}
-\hypo{V2V helps where sight distance is shorter than stopping distance; wide setbacks or low speed are safe anyway.}{confirmed for setback; low speed alone is not enough.}
-\footnotesize\begin{itemize}
-\item At least \val{e2-visibility-n} critical encounters per cell.
-\item With buildings 1\,m from the road, \val{e2-local-8-1}\% of crashes still happen at 8\,m/s (29\,km/h). At 20\,m, V2V adds almost nothing.
-\item \textbf{Headway} (sudden braking): the difference begins between 0.8 and 0.6\,s. At 0.6\,s and 25\,m/s: local \val{e2-headway-local-25-0.6}\%, V2V \val{e2-headway-v2v-25-0.6}\%. At 0.2\,s and 33\,m/s even V2V crashes in \val{e2-headway-v2v-33-0.2}\% of runs.
-\item \textbf{Density} (grid): V2V has fewer crashes at each flow, but intervals are wide.
-\end{itemize}\end{frame}
-\begin{frame}{E3: Delay}
-\fig{E3}
-\hypo{with timestamps the benefit survives several hundred ms; without them it fails much sooner.}{confirmed at the intersection, refuted for sudden braking.}
-\footnotesize\begin{itemize}
-\item Compensation: extrapolating each message from its timestamp to now. This works while the hidden car moves predictably.
-\item Nothing reveals that a car is \emph{about to} brake: in sudden braking each 0.1\,s costs roughly 10 points at first.
-\item Old data can do harm: at 2.5\,s, extrapolation causes crashes in \val{e3-new-comp-2.5}\% of runs that would have been safe.
-\end{itemize}\end{frame}
-\begin{frame}{E4, E5: Packet loss and broadcast rate}
-\fig{E4}
-\hypo{independent losses are harmless up to about 80\%; bursts of 1--2\,s hurt at much lower average loss.}{confirmed for independent losses; bursts hurt from 2\,s, not from 1\,s.}
-\footnotesize\begin{itemize}
-\item At 80\% average loss, \val{e4-b1-80.0}\% of crashes still happen with independent losses, \val{e4-b50-80.0}\% with 5\,s bursts.
-\item \textbf{Rate (E5), as hypothesised:} 2\,Hz is enough on a clean channel, more is needed under loss. The ETSI rule performs like 10\,Hz with \val{e5-sent-intersection-ETSI} packets/s per car.
-\item In sudden braking 1\,Hz leaves \val{e5-braking-1}\% of crashes; 1\,Hz plus one immediate alert leaves \val{e5-braking-1-alert}\% (tested without loss).
-\end{itemize}\end{frame}
-\begin{frame}{E6: Age of information}
-\fig[0.48]{E6}
-\hypo{mean age explains the risk whatever caused it; at 1--2\,s V2V is no better than local sensing.}{refuted on both counts.}
-\footnotesize\begin{itemize}\item 2000 random combinations of delay (0--2.5\,s), loss (0--95\%) and rate (0.5--20\,Hz); \val{e6-n} are critical encounters.
-\item At equal mean age, loss is riskier than delay. Adding delay, loss and rate to age improves a logistic model (likelihood ratio, $p$ \val{e6-extra-p}).
-\item Likely reason: a constant delay can be compensated; the mean hides a gap in the critical seconds. Ages above 3\,s are not observed, because messages expire.
+\medskip
+\begin{itemize}
+\item V2V removes nearly all crashes that local sensing cannot avoid.
+\item No difference from perfect information was detected.
+\item Slowing at corners also helps, but costs far more travel time.
 \end{itemize}
 \end{frame}
-\begin{frame}{E7: False warnings and unnecessary braking}
-\fig{E7}
-\hypo{fewer unnecessary interventions at any crash rate; no threshold brings local sensing to V2V's level.}{confirmed for braking; for warnings it depends on the threshold.}
-\footnotesize\begin{itemize}
-\item 500 seeds per threshold, 1--7\,m/s$^2$. With local sensing \val{e7-local-crash-4}\% of crashes still happen, whatever the threshold: it lacks information, not eagerness.
-\item Below 3\,m/s$^2$ V2V gives \emph{more} false warnings (\val{e7-v2v-false-1}\% against \val{e7-local-false-1}\% at 1\,m/s$^2$): it hears many distant cars. At 3\,m/s$^2$: \val{e7-v2v-false-3}\% against \val{e7-local-false-3}\%.
-\end{itemize}\end{frame}
-\begin{frame}{E8, E9: Adoption and position error}
-\fig[0.48]{E9}
-\hypo{(E9) a couple of metres are absorbed; then unnecessary braking rises, then crashes; overstated accuracy is worse.}{partly refuted.}
-\footnotesize\begin{itemize}
-\item Crashes appear at 1\,m already (\val{e9-crash-honest-1.0}\%, \val{e9-crash-honest-1.0-ci}) and rise \emph{before} unnecessary braking. The relative error of two cars is $\sqrt2\,\sigma$; the margin is 2\,m.
-\item \textbf{Adoption (E8), as hypothesised:} the benefit follows the chance $q^2$ that both cars are equipped. At 50\% adoption \val{e8-50.0}\% of crashes still happen; at 90\%, \val{e8-90.0}\%.
-\item At 12\,m V2V still has fewer crashes than local sensing (\val{e9-crash-honest-12.0}\% and \val{e9-crash-local-12.0}\%), with more than twice the unnecessary braking.
-\end{itemize}\end{frame}
-\begin{frame}{E10, E11: Realistic radio, and warning a driver}
-\fig[0.48]{E10}
-\hypo{(E10) enough packets arrive near the junction; heavy load erodes the benefit, more so at high rates.}{confirmed.}
-\footnotesize\begin{itemize}
-\item Setback 1\,m: \val{e10-physical-1-pdr}\% of packets arrive, \val{e10-physical-1}\% of crashes still happen (simple channel \val{e10-simple-1}\%). At 0\,dBm: \val{e10-weak-1}\%.
-\item 800 other transmitters: \val{e10-load-20-800.0}\% at 20\,Hz, \val{e10-load-10-800.0}\% at 10\,Hz, \val{e10-load-2-800.0}\% at 2\,Hz. Empty channel: 10\,Hz beats 2\,Hz. No fixed rate suits both.
-\item \textbf{Warning only (E11)}, intersection at 14\,m/s: \val{e11-intersection-v2v-warn-14.0}\% of crashes still happen with V2V warnings, \val{e11-intersection-local-warn-14.0}\% with local warnings, \val{e11-intersection-v2v-auto-14.0}\% with automatic V2V braking. In a platoon at 1\,s headway warnings leave \val{e11-braking-v2v-warn-1.0}\%: the median reaction time exceeds the headway.
-\end{itemize}\end{frame}
-\section{Discussion}
-\begin{frame}{Answers to the two main questions}\small
-\textbf{When does V2V prevent crashes that local sensing cannot?} When decisive information stays hidden longer than a car can afford: buildings close to the road, or several cars ahead at short headway. It adds nothing at 20\,m setback or from 0.8\,s headway.
-\medskip
 
-\textbf{How do imperfections limit it?} It depends on whether the hazard is predictable.\par\smallskip\footnotesize
-\begin{tabular}{@{}lp{0.36\linewidth}p{0.38\linewidth}@{}}\toprule
-& Intersection (predictable) & Sudden braking (unpredictable)\\\midrule
-Delay & none lost up to 0.75\,s, if compensated & about 10 points per 0.1\,s\\
-Independent loss & about 2\% lost at 80\% loss & 35\% lost at 80\% loss\\
-Bursts & harmful from about 2\,s & not tested\\
-Rate & 2\,Hz clean, 5\,Hz with 70\% loss & 10\,Hz, ETSI, or alert\\
-Position error & visible from 1\,m & little effect\\
-Adoption & $\propto q^2$ & not tested\\
-Warning only & most of the benefit kept & little below 1.5\,s headway\\\bottomrule
-\end{tabular}\end{frame}
-\begin{frame}{Limitations and corrections}\small
+\begin{frame}{\obj{2}{When does it matter?}}
+\fig{E2-visibility}
+\medskip
+\begin{itemize}
+\item V2V matters most where buildings stand close to the road and speeds are high.
+\item With open corners, local sensing is already sufficient.
+\item In a line of cars, V2V helps only at headways below about 0.8\,s.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\obj{3}{Effect of delay}}
+\fig{E3}
+\medskip
+\begin{itemize}
+\item At the intersection, delays up to 0.75\,s do no harm if messages are extrapolated to the present.
+\item In sudden braking, every 0.1\,s matters, because braking cannot be predicted from old data.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\obj{3}{Effect of packet loss}}
+\fig{E4}
+\medskip
+\begin{itemize}
+\item At the intersection, random loss of up to 80\% of packets has little effect.
+\item Long interruptions are much more harmful than the same loss spread evenly.
+\item Sudden braking is more sensitive to loss.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\obj{3}{Effect of broadcast rate}}
+\fig{E5}
+\medskip
+\begin{itemize}
+\item Two messages per second are enough at the intersection on a clean channel; more are needed under loss.
+\item Sending only when motion changes performs like 10\,Hz with about half the packets or fewer.
+\item In sudden braking, an immediate alert makes up for most of a low rate.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\obj{3}{Effect of information age}}
+\fig{E6}
+\medskip
+\begin{itemize}
+\item Risk grows once information is more than about one second old.
+\item We expected age alone to explain the risk. It does not: loss is more harmful than delay at equal age.
+\item A likely reason is that loss leaves long gaps, which the average age hides.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\obj{4}{False warnings and unnecessary braking}}
+\fig{E7}
+\medskip
+\begin{itemize}
+\item At the intersection, V2V brakes unnecessarily less often than local sensing.
+\item It gives fewer false warnings, except at very sensitive settings.
+\item Weakness: in a line of cars, V2V often brakes hard when the leader only slows gently.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\obj{5}{Partial adoption}}
+\fig{E8}
+\medskip
+\begin{itemize}
+\item Both cars must be equipped for V2V to help.
+\item With half the cars equipped, only about a quarter of the benefit remains.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\obj{5}{Position error}}
+\fig{E9}
+\medskip
+\begin{itemize}
+\item Crashes begin to appear at position errors of about one metre.
+\item Larger errors also increase unnecessary braking.
+\item V2V still has fewer crashes than local sensing at every error tested.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\obj{5}{Realistic radio}}
+\fig{E10}
+\medskip
+\begin{itemize}
+\item Most of the benefit survives realistic signal loss around corners.
+\item Very weak transmitters lose nearly all of it when buildings stand close to the road.
+\item On a crowded channel, sending less often is safer.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\obj{5}{Warning the driver instead of braking}}
+\fig{E11}
+\medskip
+\begin{itemize}
+\item At the intersection, V2V warnings alone keep most of the benefit.
+\item In a line of cars at short headway, drivers react too slowly for warnings to help.
+\end{itemize}
+\end{frame}
+
+\section{Conclusion}
+\begin{frame}{Findings by objective}
+\begin{tabular}{@{}p{0.27\linewidth}p{0.67\linewidth}@{}}\toprule
+Objective & Finding\\\midrule
+1. Crash prevention & V2V avoids nearly all crashes caused by hidden cars.\\[0.4em]
+2. Conditions & It helps where hazards are hidden: blind corners and short headways.\\[0.4em]
+3. Communication limits & Predictable motion tolerates delay and loss; sudden braking needs prompt messages.\\[0.4em]
+4. Cost & Fewer unnecessary interventions at intersections, but overreaction to gentle braking in lines of cars.\\[0.4em]
+5. Deployment & Robust to realistic radio; limited by adoption and accurate positioning.\\\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Limitations and future work}
 \textbf{Limitations}
 \begin{itemize}
-\item Simulation only: motion along lanes, no swerving, dry road. The scenarios are hard by design, so only comparisons between arms are meaningful, not absolute rates.
-\item Synchronised clocks and trusted messages: no clock error, authentication or attacker.
-\item Congestion is a formula with an assumed parameter, not a full network simulation.
-\item The sensor is generous (360$^\circ$, no false detections), which favours the baseline.
-\item The grid uses 100\,ms steps, which may understate local-only crashes.
+\item The results come from simulation, with deliberately difficult scenarios.
+\item Clocks are synchronised and all messages are trusted.
+\item The radio model is simplified.
 \end{itemize}
-\textbf{Errors found that would have given plausible but wrong results}
+\bigskip
+\textbf{Future work}
 \begin{itemize}
-\item Before evaluation: SUMO silently withheld platoon cars; brakes were released too early; polite cars waited forever; warnings before the hazard counted as reactions to it.
-\item \emph{After} the first full evaluation: a map-matching cache let a run depend slightly on earlier runs. Calibration and all experiments were repeated with the same hypotheses, seeds and sample sizes. The conclusions did not change.
-\end{itemize}\end{frame}
-\begin{frame}{Conclusion}
-\begin{itemize}
-\item Exchanging a 40-byte status message at 10\,Hz removed nearly all simulated crashes caused by hidden cars, without a central controller, and was not distinguishable from perfect information.
-\item The benefit exists only where local sensing is too late, and only if both cars take part.
-\item Predictable motion tolerates long delays and heavy loss if messages carry timestamps. Sudden events need prompt messages; an alert is worth more than a high rate.
-\item Not every hypothesis held: E6 was refuted, and E1, E2, E3, E4, E7 and E9 in part.
-\item \textbf{Next steps:} shorter message lifetime, less overreaction to gentle braking, unsynchronised clocks, faulty or malicious senders, a full network simulator.
-\end{itemize}\end{frame}
+\item Reduce overreaction to gentle braking.
+\item Handle clock errors and faulty or malicious senders.
+\item Test with a full network simulator and real vehicles.
+\end{itemize}
+\end{frame}
+
 \renewcommand{\url}[1]{\texttt{#1}}
-\begin{frame}{References}\tiny
+\begin{frame}{References}
+\tiny
 \input{../report/refs}
 \end{frame}
