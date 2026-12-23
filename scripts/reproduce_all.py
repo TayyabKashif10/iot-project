@@ -26,12 +26,13 @@ def latex(folder: str, tier: str):
         return
     d = ROOT / folder
     (d / "tier.tex").write_text(f"\\newcommand{{\\results}}{{../results/{tier}}}\n")
-    for _ in range(2):
-        r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "main.tex"], cwd=d, capture_output=True,
+    job = "main" if tier == "full" else f"main-{tier}"           # never overwrite the real documents with test numbers
+    for _ in range(3):
+        r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"-jobname={job}", "main.tex"], cwd=d, capture_output=True,
                            text=True, errors="replace")
         if r.returncode:
             sys.exit(f"{folder} failed to compile:\n" + r.stdout[-2500:])
-    print(f"   wrote {folder}/main.pdf")
+    print(f"   wrote {folder}/{job}.pdf")
 
 
 def main():

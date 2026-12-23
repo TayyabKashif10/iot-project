@@ -1,0 +1,13 @@
+scenario,arm,dt,n,crashes,same_outcome
+intersection,local,0.1,180,20,0.9889
+intersection,local,0.05,180,21,0.9944
+intersection,local,0.025,180,20,1
+intersection,v2v,0.1,180,0,1
+intersection,v2v,0.05,180,0,1
+intersection,v2v,0.025,180,0,1
+braking,local,0.1,60,31,0.8
+braking,local,0.05,60,42,0.95
+braking,local,0.025,60,41,1
+braking,v2v,0.1,60,5,0.9833
+braking,v2v,0.05,60,5,0.95
+braking,v2v,0.025,60,4,1

@@ -8,7 +8,7 @@ This project implements the decentralised collision-avoidance system described i
 \end{enumerate}
 We break these into eleven experiments (E1 to E11) plus a validation of the simulator (E0). Table~\ref{tab:rq} lists them.
 
-\begin{table}[ht]\centering\small
+\begin{table}[H]\centering\small
 \caption{Experiments. Each has a definition file with a hypothesis that was committed before the final runs.}\label{tab:rq}
 \begin{tabular}{@{}llp{0.72\linewidth}@{}}\toprule
 ID & Factor & Question\\\midrule
@@ -67,9 +67,9 @@ For each tracked car the predictor finds the lanes it may be on and the ways it 
 Crossing, merging and following are handled by the same computation. When several cars queue ahead, a braking car further ahead is treated as stopping short by the length of the cars in between, since they need room too.
 
 \subsection{Act}
-\begin{table}[ht]\centering\small
+\begin{table}[H]\centering\small
 \caption{States of the policy. Thresholds come from calibration (Section~\ref{sec:calibration}).}
-\begin{tabular}{@{}lll@{}}\toprule
+\begin{tabular}{@{}lp{0.4\linewidth}p{0.38\linewidth}@{}}\toprule
 State & Entered when & Action\\\midrule
 Normal & no conflict, or $a_\mathrm{req}$ below the warning threshold & drive normally; never accelerate into a conflict\\
 Warning & $a_\mathrm{req}\ge$ warning threshold & warn\\
@@ -103,6 +103,12 @@ All arms run the same agent with the same algorithms. Only the information diffe
 \textbf{Sudden braking.} Five cars follow each other. After 3\,s the first brakes at 7\,m/s$^2$. Each driver sees only the car directly ahead. In some runs the leader merely slows down gently, which should not trigger emergency braking.
 
 \textbf{Traffic grid.} Nine unsignalised junctions, 150\,m apart, with buildings between the streets. Cars enter at random at twelve points and take random routes. Hazards are injected on a schedule fixed by the seed: cars brake hard for no visible reason (0.5 per vehicle-minute), and drivers fail to yield (5\% per junction).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth,trim=0 0 0 60,clip]{figures/scene.png}
+\includegraphics[width=0.8\linewidth,trim=0 0 0 60,clip]{figures/platoon.png}
+\caption{The same seed with local sensing and with V2V. Top: at the blind intersection, 1.6\,s before the crash on the left; blue lines are delivered packets. Bottom: sudden braking, after three collisions with local sensing (purple cars). Seeds chosen for illustration.}\label{fig:scene}
+\end{figure}
 
 \subsection{Matched trials}
 Every random number is a hash of the seed, its purpose, the cars involved and a counter. Runs with the same seed therefore share initial conditions, sensor noise and packet fate in every arm. For independent losses, a packet lost at 10\% loss is also lost at 30\%. With all packets lost, the V2V arm reproduces the local-only arm exactly, which a test confirms.

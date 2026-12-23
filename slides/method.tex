@@ -160,6 +160,17 @@ Traffic grid & $3\times3$ unsignalised junctions, 150\,m apart, buildings betwee
 \end{tabular}\par\medskip
 The following cars choose the headway we set: the IDM time gap is computed so that the initial gap is its steady state. Otherwise cars would open the gap before the test begins.
 \end{frame}
+\begin{frame}{What a matched pair of runs looks like}
+\begin{columns}[T]\begin{column}{0.5\textwidth}\centering
+\includegraphics[width=\linewidth,trim=0 0 0 60,clip]{../report/figures/scene.png}\par
+\footnotesize Blind intersection, 1.6\,s before the crash on the left. Car A hears B through the building.
+\end{column}\begin{column}{0.5\textwidth}\centering
+\includegraphics[width=\linewidth,trim=0 0 0 60,clip]{../report/figures/platoon.png}\par
+\footnotesize Sudden braking, 7\,s. Local sensing (top): collisions, purple cars. V2V (bottom): all cars brake early.
+\end{column}\end{columns}
+\medskip\footnotesize
+Same seed in both panels. White: cruising; yellow: warning; orange: braking; red: emergency; purple: crashed. Blue lines: delivered packets. Seeds were chosen for illustration; the experiments give the rates.
+\end{frame}
 \begin{frame}{Metrics}\small
 \begin{tabular}{@{}lp{0.72\linewidth}@{}}\toprule
 Collision rate & Runs with a collision / all runs. Grid: collisions per 100 vehicle-km. Sweeps: share of crashes in the matched no-avoidance run that still happen.\\
