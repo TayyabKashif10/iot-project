@@ -7,7 +7,10 @@
 \setbeamercolor{frametitle}{fg=navy}\setbeamercolor{title}{fg=navy}\setbeamercolor{structure}{fg=navy}
 \setbeamerfont{frametitle}{series=\bfseries,size=\large}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{footline}{\hfill\scriptsize\color{gray}\insertframenumber\,/\,\inserttotalframenumber\hspace{1.2em}\vspace{0.6em}}
+% Who presents which part: swap the names here.
+\newcommand{\speakerA}{Tayyab bin Kashif}\newcommand{\speakerB}{Sabih Ali}\newcommand{\speakerC}{Nauman Chaudhry}
+\newcommand{\speaker}{\speakerA}
+\setbeamertemplate{footline}{\scriptsize\color{gray}\hspace{1.2em}\speaker\hfill\insertframenumber\,/\,\inserttotalframenumber\hspace{1.2em}\vspace{0.6em}}
 \setbeamertemplate{itemize items}[circle]
 \setlength{\leftmargini}{1.2em}
 \input{tier.tex}\input{\results/numbers.tex}
